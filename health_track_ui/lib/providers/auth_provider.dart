@@ -1,0 +1,138 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+import '../models/user_model.dart';
+import '../models/login_request.dart';
+import '../models/register_request.dart';
+import '../services/auth_service.dart';
+import '../services/base_api_service.dart';
+
+class AuthProvider extends ChangeNotifier {
+  final AuthService _authService = AuthService();
+  UserModel? _currentUser;
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  UserModel? get currentUser => _currentUser;
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+  bool get isAuthenticated => _currentUser != null;
+
+  AuthProvider() {
+    _loadUserFromStorage();
+  }
+
+  Future<void> _loadUserFromStorage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userJson = prefs.getString('user');
+      
+      if (userJson != null) {
+        final userData = jsonDecode(userJson);
+        final user = UserModel.fromJson(userData);
+        
+        // Provjeri da li je token istekao
+        if (user.expiresAt.isAfter(DateTime.now())) {
+          _currentUser = user;
+          notifyListeners();
+        } else {
+          // Token je istekao, očisti storage
+          await _clearStorage();
+        }
+      }
+    } catch (e) {
+      debugPrint('Greška pri učitavanju korisnika: $e');
+    }
+  }
+
+  Future<void> _saveUserToStorage(UserModel user) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('user', jsonEncode(user.toJson()));
+    } catch (e) {
+      debugPrint('Greška pri čuvanju korisnika: $e');
+    }
+  }
+
+  Future<void> _clearStorage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('user');
+    } catch (e) {
+      debugPrint('Greška pri brisanju podataka: $e');
+    }
+  }
+
+  Future<bool> login(String email, String password) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final request = LoginRequest(email: email, password: password);
+      final user = await _authService.login(request);
+      
+      _currentUser = user;
+      await _saveUserToStorage(user);
+      
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> register(RegisterRequest request) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final user = await _authService.register(request);
+      
+      _currentUser = user;
+      await _saveUserToStorage(user);
+      
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> logout() async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      await _authService.logout();
+      await _clearStorage();
+      
+      // Očisti cached token iz BaseApiService
+      final baseService = BaseApiService();
+      baseService.clearTokenCache();
+      
+      _currentUser = null;
+      _errorMessage = null;
+      _isLoading = false;
+      notifyListeners();
+    } catch (e) {
+      _errorMessage = e.toString();
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  void clearError() {
+    _errorMessage = null;
+    notifyListeners();
+  }
+}
