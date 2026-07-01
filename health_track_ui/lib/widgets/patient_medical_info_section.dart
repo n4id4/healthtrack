@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/diagnosis_model.dart';
+import '../models/therapy_model.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/app_theme.dart';
 import 'custom_text_field.dart';
@@ -9,6 +10,7 @@ import 'form_label.dart';
 class PatientMedicalInfoSection extends StatelessWidget {
   final TextEditingController medicalHistoryController;
   final List<DiagnosisModel> previousDiagnoses;
+  final List<TherapyModel> previousTherapies;
   final TextEditingController therapyController;
   final VoidCallback onAddDiagnosisPressed;
   final VoidCallback onAddTherapyPressed;
@@ -26,6 +28,7 @@ class PatientMedicalInfoSection extends StatelessWidget {
     super.key,
     required this.medicalHistoryController,
     required this.previousDiagnoses,
+    required this.previousTherapies,
     required this.therapyController,
     required this.onAddDiagnosisPressed,
     required this.onAddTherapyPressed,
@@ -104,25 +107,61 @@ class PatientMedicalInfoSection extends StatelessWidget {
 
         // Terapije
         FormLabel(text: l10n.therapies),
+        if (previousTherapies.isNotEmpty) ...[
+          ...previousTherapies.map((therapy) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                  border: Border.all(
+                    color: AppColors.primary.withOpacity(0.45),
+                  ),
+                ),
+                child: Text(
+                  therapy.therapyName,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: AppSpacing.fontSizeMd,
+                  ),
+                ),
+              ),
+            );
+          }),
+          const SizedBox(height: AppSpacing.sm),
+        ],
         CustomTextField(
           controller: therapyController,
           hintText: l10n.enterTherapy,
-          maxLines: 3,
+          maxLines: 1,
         ),
         const SizedBox(height: AppSpacing.sm),
-        Center(
-          child: TextButton(
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
             onPressed: onAddTherapyPressed,
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.primary,
-              textStyle: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
-                height: 1,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFD0D5DB),
+              foregroundColor: AppColors.textPrimary,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
               ),
-              minimumSize: const Size(40, 40),
             ),
-            child: const Text('+'),
+            child: const Text(
+              '+',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.md),

@@ -242,6 +242,7 @@ class _AddPatientScreenState extends State<AddPatientScreen> {
                           PatientMedicalInfoSection(
                             medicalHistoryController: _medicalHistoryController,
                             previousDiagnoses: const [],
+                            previousTherapies: const [],
                             therapyController: _therapyController,
                             onAddDiagnosisPressed: () {
                               // Dijagnoze se čuvaju nakon kreiranja pacijenta.

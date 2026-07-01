@@ -3,6 +3,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/diagnosis_model.dart';
 import '../../models/patient_model.dart';
 import '../../models/patient_insert_request.dart';
+import '../../models/therapy_model.dart';
 import '../../services/patient_service.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/breadcrumb_helpers.dart';
@@ -49,6 +50,7 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen> {
   String? _errorMessage;
   PatientModel? _patient;
   List<DiagnosisModel> _diagnoses = [];
+  List<TherapyModel> _therapies = [];
 
   @override
   void initState() {
@@ -79,10 +81,12 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen> {
       final results = await Future.wait([
         _patientService.getPatientById(widget.patientId),
         _patientService.getDiagnoses(widget.patientId),
+        _patientService.getTherapies(widget.patientId),
       ]);
 
       _patient = results[0] as PatientModel;
       _diagnoses = results[1] as List<DiagnosisModel>;
+      _therapies = results[2] as List<TherapyModel>;
       
       // Popuni controllere sa podacima
       _firstNameController.text = '${_patient!.firstName} ${_patient!.lastName}';
@@ -238,6 +242,41 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen> {
     }
   }
 
+  Future<void> _addTherapy() async {
+    final therapy = _therapyController.text.trim();
+    if (therapy.isEmpty) {
+      return;
+    }
+
+    try {
+      await _patientService.addTherapy(widget.patientId, therapy);
+      final updatedTherapies = await _patientService.getTherapies(widget.patientId);
+
+      if (!mounted) return;
+
+      setState(() {
+        _therapies = updatedTherapies;
+      });
+
+      _therapyController.clear();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Terapija je uspješno sačuvana'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceAll('Exception: ', '')),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -358,11 +397,10 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen> {
                                       medicalHistoryController:
                                           _medicalHistoryController,
                                       previousDiagnoses: _diagnoses,
+                                      previousTherapies: _therapies,
                                       therapyController: _therapyController,
                                       onAddDiagnosisPressed: _addDiagnosis,
-                                      onAddTherapyPressed: () {
-                                        // Terapije nisu dio ovog API-ja trenutno.
-                                      },
+                                      onAddTherapyPressed: _addTherapy,
                                       selectedNextAppointment:
                                           _selectedNextAppointment,
                                       onSelectDate: ({

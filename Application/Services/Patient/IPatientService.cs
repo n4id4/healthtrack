@@ -14,5 +14,7 @@ namespace Application.Services.Patient
     {
         void AddDiagnosis(string patientId, DiagnosisInsertRequest request);
         List<DiagnosisModel> GetDiagnoses(string patientId);
+        void AddTherapy(string patientId, TherapyInsertRequest request);
+        List<TherapyModel> GetTherapies(string patientId);
     }
 }

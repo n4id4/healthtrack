@@ -30,5 +30,19 @@ namespace API.Controllers
             var result = _patientService.GetDiagnoses(id);
             return Ok(result);
         }
+
+        [HttpPost("{id}/Therapy")]
+        public IActionResult AddTherapy(string id, [FromBody] TherapyInsertRequest request)
+        {
+            _patientService.AddTherapy(id, request);
+            return Ok(new { success = true });
+        }
+
+        [HttpGet("{id}/Therapy")]
+        public IActionResult GetTherapies(string id)
+        {
+            var result = _patientService.GetTherapies(id);
+            return Ok(result);
+        }
     }
 }

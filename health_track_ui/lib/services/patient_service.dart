@@ -1,6 +1,7 @@
 import '../models/patient_model.dart';
 import '../models/patient_insert_request.dart';
 import '../models/diagnosis_model.dart';
+import '../models/therapy_model.dart';
 import 'base_api_service.dart';
 
 class PatientService extends BaseApiService {
@@ -50,6 +51,22 @@ class PatientService extends BaseApiService {
     return getList<DiagnosisModel>(
       '/Patient/$patientId/Diagnosis',
       fromJson: (json) => DiagnosisModel.fromJson(json),
+    );
+  }
+
+  Future<void> addTherapy(String patientId, String therapyText) async {
+    await postVoid(
+      '/Patient/$patientId/Therapy',
+      body: {
+        'therapyName': therapyText,
+      },
+    );
+  }
+
+  Future<List<TherapyModel>> getTherapies(String patientId) async {
+    return getList<TherapyModel>(
+      '/Patient/$patientId/Therapy',
+      fromJson: (json) => TherapyModel.fromJson(json),
     );
   }
 
