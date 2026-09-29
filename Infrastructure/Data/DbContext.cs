@@ -125,6 +125,10 @@ namespace Infrastructure.Data
                 .OnDelete(DeleteBehavior.Restrict);
 
             // Decimal precision konfiguracija
+            modelBuilder.Entity<Therapy>()
+                .Property(t => t.DiseaseType)
+                .HasConversion<int>();
+
             modelBuilder.Entity<PatientParameter>()
                 .Property(pp => pp.Value)
                 .HasPrecision(18, 2);

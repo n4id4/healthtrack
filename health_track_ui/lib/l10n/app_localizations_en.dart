@@ -327,4 +327,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get selectGender => 'Select gender';
+
+  @override
+  String get parameterOverview => 'Parameter Overview';
+
+  @override
+  String get lastUpdated => 'Last updated';
+
+  @override
+  String get noData => 'No data';
+
+  @override
+  String get todayAt => 'today at';
+
+  @override
+  String get yesterdayAt => 'yesterday at';
+
+  @override
+  String get bloodPressure => 'Blood Pressure';
+
+  @override
+  String get heartRate => 'Heart Rate';
+
+  @override
+  String get heartRateVariability => 'Heart Rate Variability';
+
+  @override
+  String get oxygenSaturation => 'Oxygen Saturation';
+
+  @override
+  String get bodyTemperature => 'Body Temperature';
+
+  @override
+  String get navRecord => 'Record';
+
+  @override
+  String get navCalendar => 'Calendar';
+
+  @override
+  String get navReports => 'Reports';
+
+  @override
+  String get navAlerts => 'Alerts';
 }

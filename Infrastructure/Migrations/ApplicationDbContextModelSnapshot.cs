@@ -319,6 +319,9 @@ namespace Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("DiseaseType")
+                        .HasColumnType("int");
+
                     b.Property<string>("DoctorId")
                         .HasColumnType("nvarchar(450)");
 

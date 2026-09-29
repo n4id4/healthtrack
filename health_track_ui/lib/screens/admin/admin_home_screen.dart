@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../l10n/app_localizations.dart';
+import '../../utils/app_routes.dart';
 import '../../widgets/language_switcher.dart';
 import '../../utils/app_theme.dart';
 
@@ -11,8 +12,11 @@ class AdminHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
-    final user = authProvider.currentUser!;
+    final user = authProvider.currentUser;
     final l10n = AppLocalizations.of(context);
+    if (user == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -23,6 +27,10 @@ class AdminHomeScreen extends StatelessWidget {
             icon: const Icon(Icons.logout),
             onPressed: () async {
               await authProvider.logout();
+              if (!context.mounted) return;
+              Navigator.of(
+                context,
+              ).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
             },
           ),
         ],
@@ -54,7 +62,9 @@ class AdminHomeScreen extends StatelessWidget {
                             children: [
                               Text(
                                 '${user.firstName} ${user.lastName}',
-                                style: Theme.of(context).textTheme.headlineSmall,
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.headlineSmall,
                               ),
                               Text(
                                 user.email,
@@ -92,9 +102,9 @@ class AdminHomeScreen extends StatelessWidget {
                     title: l10n.users,
                     subtitle: l10n.usersManagement,
                     onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l10n.comingSoon)),
-                      );
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(l10n.comingSoon)));
                     },
                   ),
                   _buildMenuCard(
@@ -103,9 +113,9 @@ class AdminHomeScreen extends StatelessWidget {
                     title: l10n.doctors,
                     subtitle: l10n.doctorsManagement,
                     onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l10n.comingSoon)),
-                      );
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(l10n.comingSoon)));
                     },
                   ),
                   _buildMenuCard(
@@ -114,9 +124,9 @@ class AdminHomeScreen extends StatelessWidget {
                     title: l10n.patients,
                     subtitle: l10n.patientsManagement,
                     onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l10n.comingSoon)),
-                      );
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(l10n.comingSoon)));
                     },
                   ),
                   _buildMenuCard(
@@ -125,9 +135,9 @@ class AdminHomeScreen extends StatelessWidget {
                     title: l10n.settings,
                     subtitle: l10n.systemSettings,
                     onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l10n.comingSoon)),
-                      );
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(l10n.comingSoon)));
                     },
                   ),
                 ],
@@ -160,9 +170,9 @@ class AdminHomeScreen extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 title,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 4),

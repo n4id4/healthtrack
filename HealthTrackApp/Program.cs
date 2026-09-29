@@ -9,6 +9,9 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Allow access from Android emulator (10.0.2.2) by listening on all interfaces.
+builder.WebHost.UseUrls("http://0.0.0.0:5183");
+
 // Add services to the container.
 
 // Configure DbContext

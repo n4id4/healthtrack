@@ -8,23 +8,46 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:health_track_ui/main.dart';
+import 'package:health_track_ui/models/notification_model.dart';
+import 'package:health_track_ui/screens/doctor/doctor_notifications_screen.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Doctor notifications screen shows reminders and overview button',
+      (WidgetTester tester) async {
+    final notifications = [
+      NotificationModel(
+        id: 1,
+        userId: 'doctor-1',
+        title: 'Podsetnik da imate termin',
+        message: 'Ana Anić • 21.08. 09:00',
+        type: 'Reminder',
+        isRead: false,
+        sendEmail: true,
+        createdAt: DateTime.now(),
+      ),
+      NotificationModel(
+        id: 2,
+        userId: 'doctor-1',
+        title: 'Podsetnik da imate termin',
+        message: 'Marko Marković • 22.08. 11:30',
+        type: 'Reminder',
+        isRead: true,
+        sendEmail: true,
+        createdAt: DateTime.now().subtract(const Duration(hours: 2)),
+      ),
+    ];
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DoctorNotificationsScreen(
+          notificationsLoader: () async => notifications,
+        ),
+      ),
+    );
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Obavještenja'), findsOneWidget);
+    expect(find.text('Pogledaj sve'), findsOneWidget);
+    expect(find.textContaining('Podsetnik da imate termin'), findsWidgets);
   });
 }

@@ -324,4 +324,46 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get selectGender => 'Izaberite pol';
+
+  @override
+  String get parameterOverview => 'Pregled parametara';
+
+  @override
+  String get lastUpdated => 'Zadnje ažurirano';
+
+  @override
+  String get noData => 'Nema podataka';
+
+  @override
+  String get todayAt => 'danas u';
+
+  @override
+  String get yesterdayAt => 'jučer u';
+
+  @override
+  String get bloodPressure => 'Krvni pritisak';
+
+  @override
+  String get heartRate => 'Otkucaji srca';
+
+  @override
+  String get heartRateVariability => 'Varijabilnost otkucaja srca';
+
+  @override
+  String get oxygenSaturation => 'Saturacija kisika';
+
+  @override
+  String get bodyTemperature => 'Tjelesna temperatura';
+
+  @override
+  String get navRecord => 'Karton';
+
+  @override
+  String get navCalendar => 'Kalendar';
+
+  @override
+  String get navReports => 'Izvještaji';
+
+  @override
+  String get navAlerts => 'Obavijesti';
 }

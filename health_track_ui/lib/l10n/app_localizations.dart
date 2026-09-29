@@ -151,6 +151,21 @@ abstract class AppLocalizations {
   String get patientDeactivatedSuccessfully;
   String get patientActivatedSuccessfully;
   String get save;
+
+  String get parameterOverview;
+  String get lastUpdated;
+  String get noData;
+  String get todayAt;
+  String get yesterdayAt;
+  String get bloodPressure;
+  String get heartRate;
+  String get heartRateVariability;
+  String get oxygenSaturation;
+  String get bodyTemperature;
+  String get navRecord;
+  String get navCalendar;
+  String get navReports;
+  String get navAlerts;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

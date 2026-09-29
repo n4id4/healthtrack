@@ -4,6 +4,7 @@ import '../../providers/auth_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/language_switcher.dart';
 import '../../utils/app_theme.dart';
+import '../../utils/app_routes.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -36,7 +37,20 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       if (success && mounted) {
-        // Navigacija će se desiti automatski u main.dart kroz Consumer
+        final user = authProvider.currentUser;
+        if (user == null) {
+          return;
+        }
+
+        final route = user.isAdmin
+            ? AppRoutes.adminHome
+            : user.isDoctor
+            ? AppRoutes.doctorHome
+            : user.isPatient
+            ? AppRoutes.patientHome
+            : AppRoutes.login;
+
+        Navigator.of(context).pushNamedAndRemoveUntil(route, (_) => false);
       } else if (mounted && authProvider.errorMessage != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

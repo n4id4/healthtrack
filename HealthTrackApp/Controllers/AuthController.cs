@@ -3,6 +3,7 @@ using Domain.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -18,17 +19,20 @@ namespace API.Controllers
         private readonly SignInManager<User> _signInManager;
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly IConfiguration _configuration;
+        private readonly IWebHostEnvironment _environment;
 
         public AuthController(
             UserManager<User> userManager,
             SignInManager<User> signInManager,
             RoleManager<IdentityRole> roleManager,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IWebHostEnvironment environment)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _roleManager = roleManager;
             _configuration = configuration;
+            _environment = environment;
         }
 
         [HttpPost("register")]
@@ -67,8 +71,8 @@ namespace API.Controllers
                     DateOfBirth = model.DateOfBirth,
                     Address = model.Address,
                     PhoneNumber = model.PhoneNumber,
-                    Specialization = model.Specialization,
-                    Department = model.Department
+                    Specialization = model.Specialization ?? string.Empty,
+                    Department = model.Department ?? string.Empty
                 };
             }
             else
@@ -89,7 +93,7 @@ namespace API.Controllers
 
             await _userManager.AddToRoleAsync(user, model.Role);
 
-            // Generi�i token i vrati odgovor
+            // Generi�i token i vrati odgovor
             var token = await GenerateJwtToken(user);
             var roles = await _userManager.GetRolesAsync(user);
             var expiresAt = DateTime.UtcNow.AddMinutes(Convert.ToDouble(_configuration["JwtSettings:ExpirationMinutes"]));
@@ -102,6 +106,7 @@ namespace API.Controllers
                 FirstName = user.FirstName,
                 LastName = user.LastName,
                 Role = roles.FirstOrDefault() ?? model.Role,
+                Specialization = await ResolveDoctorSpecialization(user),
                 ExpiresAt = expiresAt
             });
         }
@@ -121,6 +126,10 @@ namespace API.Controllers
             if (!result.Succeeded)
                 return Unauthorized(new { Message = "Neispravni kredencijali" });
 
+            // Legacy korisnici mogu imati UserType=Patient/Doctor ali bez role zapisa.
+            // U tom slučaju role-based Authorize vraća 403 jer JWT nema role claim.
+            await EnsureUserRoleAssignment(user);
+
             var token = await GenerateJwtToken(user);
             var roles = await _userManager.GetRolesAsync(user);
             var expiresAt = DateTime.UtcNow.AddMinutes(Convert.ToDouble(_configuration["JwtSettings:ExpirationMinutes"]));
@@ -133,6 +142,7 @@ namespace API.Controllers
                 FirstName = user.FirstName,
                 LastName = user.LastName,
                 Role = roles.FirstOrDefault() ?? "Patient",
+                Specialization = await ResolveDoctorSpecialization(user),
                 ExpiresAt = expiresAt
             });
         }
@@ -161,6 +171,7 @@ namespace API.Controllers
                 FirstName = user.FirstName,
                 LastName = user.LastName,
                 Role = roles.FirstOrDefault() ?? "Patient",
+                Specialization = await ResolveDoctorSpecialization(user),
                 ExpiresAt = DateTime.MinValue
             });
         }
@@ -170,7 +181,77 @@ namespace API.Controllers
         public async Task<IActionResult> Logout()
         {
             await _signInManager.SignOutAsync();
-            return Ok(new { Message = "Uspje�no ste se odjavili" });
+            return Ok(new { Message = "Uspje�no ste se odjavili" });
+        }
+
+        [HttpPost("change-password")]
+        [Authorize]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequestDto model)
+        {
+            if (!ModelState.IsValid || string.IsNullOrWhiteSpace(model.CurrentPassword) ||
+                string.IsNullOrWhiteSpace(model.NewPassword))
+            {
+                return BadRequest(new { Message = "Popunite sva polja za promjenu lozinke." });
+            }
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var user = userId == null ? null : await _userManager.FindByIdAsync(userId);
+            if (user == null)
+            {
+                return Unauthorized(new { Message = "Korisnik nije autentifikovan." });
+            }
+
+            var result = await _userManager.ChangePasswordAsync(
+                user,
+                model.CurrentPassword,
+                model.NewPassword);
+
+            if (!result.Succeeded)
+            {
+                return BadRequest(new { Errors = result.Errors.Select(error => error.Description) });
+            }
+
+            return Ok(new { Message = "Lozinka je uspješno promijenjena." });
+        }
+
+        [HttpPost("set-password-dev")]
+        [AllowAnonymous]
+        public async Task<IActionResult> SetPasswordDev([FromBody] SetPasswordRequestDto model)
+        {
+            if (!_environment.IsDevelopment())
+            {
+                return NotFound();
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            var user = await _userManager.FindByIdAsync(model.UserId);
+            if (user == null)
+            {
+                return NotFound(new { Message = "Korisnik nije pronađen" });
+            }
+
+            IdentityResult result;
+
+            if (string.IsNullOrWhiteSpace(user.PasswordHash))
+            {
+                result = await _userManager.AddPasswordAsync(user, model.NewPassword);
+            }
+            else
+            {
+                var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+                result = await _userManager.ResetPasswordAsync(user, token, model.NewPassword);
+            }
+
+            if (!result.Succeeded)
+            {
+                return BadRequest(new { Errors = result.Errors.Select(e => e.Description) });
+            }
+
+            return Ok(new { Message = "Lozinka je uspješno postavljena" });
         }
 
         private async Task<string> GenerateJwtToken(User user)
@@ -178,6 +259,13 @@ namespace API.Controllers
             var jwtSettings = _configuration.GetSection("JwtSettings");
             var secretKey = jwtSettings["SecretKey"];
             var roles = await _userManager.GetRolesAsync(user);
+
+            if (roles.Count == 0)
+            {
+                // Defensive fallback so token still carries a usable role claim.
+                var fallbackRole = ResolveRoleForUser(user);
+                roles = new List<string> { fallbackRole };
+            }
 
             var claims = new List<Claim>
             {
@@ -206,5 +294,50 @@ namespace API.Controllers
 
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
-    }
+
+        private async Task EnsureUserRoleAssignment(User user)
+        {
+            var roles = await _userManager.GetRolesAsync(user);
+            if (roles.Count > 0)
+            {
+                return;
+            }
+
+            var fallbackRole = ResolveRoleForUser(user);
+            if (!await _roleManager.RoleExistsAsync(fallbackRole))
+            {
+                await _roleManager.CreateAsync(new IdentityRole(fallbackRole));
+            }
+
+            await _userManager.AddToRoleAsync(user, fallbackRole);
+        }
+
+        private static string ResolveRoleForUser(User user)
+        {
+            if (user is Patient)
+            {
+                return "Patient";
+            }
+
+            if (user is Doctor)
+            {
+                return "Doctor";
+            }
+
+            return "User";
+        }
+        private async Task<string?> ResolveDoctorSpecialization(User user)
+        {
+            if (user is Doctor doctor)
+            {
+                return doctor.Specialization;
+            }
+
+            return await _userManager.Users
+                .OfType<Doctor>()
+                .Where(d => d.Id == user.Id)
+                .Select(d => d.Specialization)
+                .FirstOrDefaultAsync();
+        }
 }
+        }

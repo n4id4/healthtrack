@@ -13,6 +13,7 @@ namespace Domain.Entities
         public int MedicationId { get; set; }
         public string Dosage { get; set; } = string.Empty;
         public string Frequency { get; set; } = string.Empty; // npr. "3x dnevno", "ujutro i uveče"
+        public DiseaseType DiseaseType { get; set; } = DiseaseType.Other;
         public DateTime StartDate { get; set; }
         public DateTime? EndDate { get; set; }
         public bool IsActive { get; set; } = true;

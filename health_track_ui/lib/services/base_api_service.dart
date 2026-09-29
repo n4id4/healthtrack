@@ -119,6 +119,45 @@ class BaseApiService {
     throw Exception('Greška: ${response.statusCode}');
   }
 
+  Future<List<T>> getListAny<T>(
+    String endpoint, {
+    Map<String, String>? queryParameters,
+    required T Function(dynamic) fromJson,
+  }) async {
+    final token = await _getToken();
+    if (token == null) {
+      throw Exception('Token nije pronađen');
+    }
+
+    final uri = Uri.parse('${ApiConstants.apiUrl}$endpoint')
+        .replace(queryParameters: queryParameters);
+
+    _logRequest('GET', uri.toString());
+
+    final response = await http.get(
+      uri,
+      headers: _getHeaders(token: token),
+    ).timeout(_timeout);
+
+    _logResponse(response);
+
+    if (response.statusCode == 200) {
+      final responseData = jsonDecode(response.body) as List<dynamic>;
+      return responseData.map(fromJson).toList();
+    }
+
+    if (response.statusCode == 401) {
+      clearTokenCache();
+      throw Exception('Niste autorizovani');
+    }
+
+    if (response.statusCode == 404) {
+      throw Exception('Resurs nije pronađen');
+    }
+
+    throw Exception('Greška: ${response.statusCode}');
+  }
+
   Future<T> post<T>(
     String endpoint, {
     required Map<String, dynamic> body,
@@ -224,6 +263,46 @@ class BaseApiService {
     if (response.statusCode != 200 && response.statusCode != 204) {
       throw Exception('Brisanje nije uspjelo: ${response.statusCode}');
     }
+  }
+
+  Future<void> patchVoid(
+    String endpoint, {
+    required Map<String, dynamic> body,
+    bool requiresAuth = true,
+  }) async {
+    String? token;
+    if (requiresAuth) {
+      token = await _getToken();
+      if (token == null) {
+        throw Exception('Token nije pronađen');
+      }
+    }
+
+    final uri = Uri.parse('${ApiConstants.apiUrl}$endpoint');
+    _logRequest('PATCH', uri.toString(), body: body);
+
+    final response = await http.patch(
+      uri,
+      headers: _getHeaders(includeAuth: requiresAuth, token: token),
+      body: jsonEncode(body),
+    ).timeout(_timeout);
+
+    _logResponse(response);
+
+    if (response.statusCode == 200 || response.statusCode == 201 || response.statusCode == 204) {
+      return;
+    }
+
+    if (response.statusCode == 401) {
+      clearTokenCache();
+      throw Exception('Niste autorizovani');
+    }
+
+    if (response.statusCode == 404) {
+      throw Exception('Resurs nije pronađen');
+    }
+
+    throw Exception('Greška: ${response.statusCode}');
   }
 
   T _handleResponse<T>(

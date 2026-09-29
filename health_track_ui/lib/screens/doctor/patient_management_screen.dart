@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../widgets/doctor_bottom_navbar.dart';
 import '../../widgets/doctor_navbar.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/app_routes.dart';
@@ -67,10 +68,14 @@ class _PatientManagementScreenState extends State<PatientManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobileLayout = MediaQuery.of(context).size.width < 900;
     final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: const DoctorNavBar(currentPage: 'patients'),
+      bottomNavigationBar: isMobileLayout
+          ? const DoctorBottomNavBar(currentPage: 'patients')
+          : null,
       body: Padding(
         padding: const EdgeInsets.all(32.0),
         child: Column(
@@ -170,7 +175,10 @@ class _SearchBar extends StatelessWidget {
           ),
           child: Text(
             l10n.search.toUpperCase(),
-            style: const TextStyle(fontSize: AppSpacing.fontSizeMd, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontSize: AppSpacing.fontSizeMd,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -289,10 +297,10 @@ class _PatientRow extends StatelessWidget {
     VoidCallback onRefresh,
   ) async {
     final l10n = AppLocalizations.of(context);
-    final confirmationMessage = patient.isActive 
-        ? l10n.areYouSureDeactivate 
+    final confirmationMessage = patient.isActive
+        ? l10n.areYouSureDeactivate
         : l10n.areYouSureActivate;
-    
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -306,7 +314,9 @@ class _PatientRow extends StatelessWidget {
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: patient.isActive ? AppColors.error : AppColors.success,
+              backgroundColor: patient.isActive
+                  ? AppColors.error
+                  : AppColors.success,
             ),
             child: Text(patient.isActive ? l10n.deactivate : l10n.activate),
           ),
@@ -319,27 +329,29 @@ class _PatientRow extends StatelessWidget {
     try {
       final patientService = PatientService();
       await patientService.togglePatientStatus(patient);
-      
+
       if (!context.mounted) return;
-      
-      final successMessage = !patient.isActive 
-          ? l10n.patientDeactivatedSuccessfully 
+
+      final successMessage = !patient.isActive
+          ? l10n.patientDeactivatedSuccessfully
           : l10n.patientActivatedSuccessfully;
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(successMessage),
           backgroundColor: AppColors.success,
         ),
       );
-      
+
       onRefresh();
     } catch (e) {
       if (!context.mounted) return;
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Greška: ${e.toString().replaceAll('Exception: ', '')}'),
+          content: Text(
+            'Greška: ${e.toString().replaceAll('Exception: ', '')}',
+          ),
           backgroundColor: AppColors.error,
         ),
       );
@@ -357,7 +369,7 @@ class _PatientRow extends StatelessWidget {
         children: [
           TableRow(
             children: [
-              _TableCell(text: patient.fullName),
+              _PatientNameCell(patient: patient),
               _TableCell(
                 text: DateFormat('dd.MM.yyyy').format(patient.dateOfBirth),
               ),
@@ -375,20 +387,28 @@ class _PatientRow extends StatelessWidget {
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () => _togglePatientStatus(context, patient, onRefresh),
+                        onPressed: () =>
+                            _togglePatientStatus(context, patient, onRefresh),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
                           ),
                           side: BorderSide(
-                            color: patient.isActive ? AppColors.error : AppColors.success,
+                            color: patient.isActive
+                                ? AppColors.error
+                                : AppColors.success,
                           ),
-                          foregroundColor: patient.isActive ? AppColors.error : AppColors.success,
+                          foregroundColor: patient.isActive
+                              ? AppColors.error
+                              : AppColors.success,
                         ),
                         child: Text(
-                          (patient.isActive ? l10n.deactivate : l10n.activate).toUpperCase(),
-                          style: const TextStyle(fontSize: AppSpacing.fontSizeSm),
+                          (patient.isActive ? l10n.deactivate : l10n.activate)
+                              .toUpperCase(),
+                          style: const TextStyle(
+                            fontSize: AppSpacing.fontSizeSm,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -414,7 +434,9 @@ class _PatientRow extends StatelessWidget {
                         ),
                         child: Text(
                           l10n.details.toUpperCase(),
-                          style: const TextStyle(fontSize: AppSpacing.fontSizeSm),
+                          style: const TextStyle(
+                            fontSize: AppSpacing.fontSizeSm,
+                          ),
                         ),
                       ),
                     ),
@@ -424,6 +446,33 @@ class _PatientRow extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _PatientNameCell extends StatelessWidget {
+  final PatientModel patient;
+
+  const _PatientNameCell({required this.patient});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => Navigator.of(context).pushNamed(
+        AppRoutes.doctorPatientParameters,
+        arguments: patient.id,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Text(
+          patient.fullName,
+          style: const TextStyle(
+            color: AppColors.primary,
+            decoration: TextDecoration.underline,
+            fontSize: AppSpacing.fontSizeMd,
+          ),
+        ),
       ),
     );
   }
@@ -464,7 +513,9 @@ class _AddPatientButton extends StatelessWidget {
       alignment: Alignment.centerRight,
       child: ElevatedButton(
         onPressed: () async {
-          final result = await Navigator.of(context).pushNamed(AppRoutes.doctorPatientsAdd);
+          final result = await Navigator.of(
+            context,
+          ).pushNamed(AppRoutes.doctorPatientsAdd);
           if (result == true) onRefresh();
         },
         style: ElevatedButton.styleFrom(
@@ -472,7 +523,10 @@ class _AddPatientButton extends StatelessWidget {
         ),
         child: Text(
           l10n.addNewPatient.toUpperCase(),
-          style: const TextStyle(fontSize: AppSpacing.fontSizeMd, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+            fontSize: AppSpacing.fontSizeMd,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );

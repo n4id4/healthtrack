@@ -25,6 +25,38 @@ class PatientPhysicalInfoSection extends StatelessWidget {
     required this.onGenderChanged,
   });
 
+  String? _normalizeBloodType(String? value) {
+    if (value == null) return null;
+    final trimmed = value.trim().toUpperCase();
+    final allowed = BloodType.values.map((item) => item.value).toSet();
+    return allowed.contains(trimmed) ? trimmed : null;
+  }
+
+  String? _normalizeGender(String? value) {
+    if (value == null) return null;
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return null;
+
+    final upper = trimmed.toUpperCase();
+    if (upper == Gender.male.value || upper == 'MALE' || upper == 'MUSKI') {
+      return Gender.male.value;
+    }
+
+    if (upper == Gender.female.value ||
+        upper == 'FEMALE' ||
+        upper == 'WOMAN' ||
+        upper == 'ZENSKI' ||
+        upper == 'ŽENSKI') {
+      return Gender.female.value;
+    }
+
+    if (upper == Gender.other.value || upper == 'OTHER' || upper == 'OSTALO') {
+      return Gender.other.value;
+    }
+
+    return null;
+  }
+
   InputDecoration _buildDropdownDecoration(String hintText) {
     return InputDecoration(
       hintText: hintText,
@@ -46,6 +78,8 @@ class PatientPhysicalInfoSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final normalizedBloodType = _normalizeBloodType(selectedBloodType);
+    final normalizedGender = _normalizeGender(selectedGender);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -173,7 +207,7 @@ class PatientPhysicalInfoSection extends StatelessWidget {
         // Krvna grupa
         FormLabel(text: l10n.bloodType),
         DropdownButtonFormField<String>(
-          value: selectedBloodType,
+          value: normalizedBloodType,
           decoration: _buildDropdownDecoration(l10n.selectBloodType),
           items: BloodType.values
               .map(
@@ -190,7 +224,7 @@ class PatientPhysicalInfoSection extends StatelessWidget {
         // Pol
         FormLabel(text: l10n.gender),
         DropdownButtonFormField<String>(
-          value: selectedGender,
+          value: normalizedGender,
           decoration: _buildDropdownDecoration(l10n.selectGender),
           items: [
             DropdownMenuItem(value: Gender.male.value, child: Text(l10n.male)),

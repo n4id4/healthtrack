@@ -7,8 +7,12 @@ import 'screens/auth/register_screen.dart';
 import 'screens/admin/admin_home_screen.dart';
 import 'screens/doctor/doctor_home_screen.dart';
 import 'screens/doctor/patient_management_screen.dart';
+import 'screens/doctor/doctor_therapy_patients_screen.dart';
 import 'screens/doctor/add_patient_screen.dart';
 import 'screens/doctor/patient_details_screen.dart';
+import 'screens/doctor/patient_parameter_monitoring_screen.dart';
+import 'screens/doctor/doctor_settings_screen.dart';
+import 'screens/doctor/doctor_appointments_screen.dart';
 import 'screens/patient/patient_home_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'utils/app_theme.dart';
@@ -43,7 +47,16 @@ class MyApp extends StatelessWidget {
               if (settings.name == AppRoutes.doctorPatientDetails) {
                 final patientId = settings.arguments as String;
                 return MaterialPageRoute(
-                  builder: (context) => PatientDetailsScreen(patientId: patientId),
+                  builder: (context) =>
+                      PatientDetailsScreen(patientId: patientId),
+                );
+              }
+              if (settings.name == AppRoutes.doctorPatientParameters) {
+                final patientId = settings.arguments as String;
+                return MaterialPageRoute(
+                  builder: (context) => PatientParameterMonitoringScreen(
+                    initialPatientId: patientId,
+                  ),
                 );
               }
               return null;
@@ -53,8 +66,16 @@ class MyApp extends StatelessWidget {
               AppRoutes.register: (context) => const RegisterScreen(),
               AppRoutes.adminHome: (context) => const AdminHomeScreen(),
               AppRoutes.doctorHome: (context) => const DoctorHomeScreen(),
-              AppRoutes.doctorPatients: (context) => const PatientManagementScreen(),
-              AppRoutes.doctorPatientsAdd: (context) => const AddPatientScreen(),
+              AppRoutes.doctorPatients: (context) =>
+                  const PatientManagementScreen(),
+              AppRoutes.doctorTherapies: (context) =>
+                  const DoctorTherapyPatientsScreen(),
+              AppRoutes.doctorPatientsAdd: (context) =>
+                  const AddPatientScreen(),
+              AppRoutes.doctorAppointments: (context) =>
+                  const DoctorAppointmentsScreen(),
+              AppRoutes.doctorSettings: (context) =>
+                  const DoctorSettingsScreen(),
               AppRoutes.patientHome: (context) => const PatientHomeScreen(),
             },
           );
@@ -78,7 +99,7 @@ class AuthWrapper extends StatelessWidget {
 
         // Ako je prijavljen, preusmjeri ga na odgovarajući home screen prema ulozi
         final user = authProvider.currentUser!;
-        
+
         if (user.isAdmin) {
           return const AdminHomeScreen();
         } else if (user.isDoctor) {

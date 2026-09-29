@@ -27,4 +27,14 @@ class AuthService extends BaseApiService {
     // Za sada samo čistimo lokalno stanje
     return;
   }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await postVoid(
+      '/Auth/change-password',
+      body: {'currentPassword': currentPassword, 'newPassword': newPassword},
+    );
+  }
 }

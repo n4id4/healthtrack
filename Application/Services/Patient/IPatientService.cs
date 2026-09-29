@@ -16,5 +16,9 @@ namespace Application.Services.Patient
         List<DiagnosisModel> GetDiagnoses(string patientId);
         void AddTherapy(string patientId, TherapyInsertRequest request);
         List<TherapyModel> GetTherapies(string patientId);
+        List<AppointmentModel> GetAppointments(string patientId);
+        void AddAppointment(string patientId, string doctorId, AppointmentInsertRequest request);
+        List<DateTime> GetAvailableAppointmentSlots(string patientId, string doctorId, DateTime date);
+        List<AppointmentModel> GetDoctorAppointments(string doctorId, DateTime from, DateTime to);
     }
 }

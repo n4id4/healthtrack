@@ -4,6 +4,7 @@ class UserModel {
   final String firstName;
   final String lastName;
   final String role;
+  final String? specialization;
   final String token;
   final DateTime expiresAt;
 
@@ -13,6 +14,7 @@ class UserModel {
     required this.firstName,
     required this.lastName,
     required this.role,
+    this.specialization,
     required this.token,
     required this.expiresAt,
   });
@@ -24,6 +26,7 @@ class UserModel {
       firstName: json['firstName'] ?? '',
       lastName: json['lastName'] ?? '',
       role: json['role'] ?? '',
+      specialization: json['specialization'],
       token: json['token'] ?? '',
       expiresAt: DateTime.parse(json['expiresAt']),
     );
@@ -36,6 +39,7 @@ class UserModel {
       'firstName': firstName,
       'lastName': lastName,
       'role': role,
+      'specialization': specialization,
       'token': token,
       'expiresAt': expiresAt.toIso8601String(),
     };

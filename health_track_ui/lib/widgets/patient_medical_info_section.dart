@@ -167,79 +167,76 @@ class PatientMedicalInfoSection extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
 
         // Naredni zakazan termin
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FormLabel(text: l10n.nextAppointment),
-                  InkWell(
-                    onTap: () => onSelectDate(
-                      context: context,
-                      initialDate: selectedNextAppointment ?? DateTime.now(),
-                      firstDate: DateTime.now(),
-                      lastDate: DateTime(2100),
-                      onDateSelected: (date) {
-                        // Date is handled in parent widget
-                      },
+        FormLabel(text: l10n.nextAppointment),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: () => onSelectDate(
+                    context: context,
+                    initialDate: selectedNextAppointment ?? DateTime.now(),
+                    firstDate: DateTime.now(),
+                    lastDate: DateTime(2100),
+                    onDateSelected: (date) {
+                      // Date is handled in parent widget
+                    },
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.md,
                     ),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: AppSpacing.md,
-                      ),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: AppColors.border),
-                        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            selectedNextAppointment != null
-                                ? DateFormat('dd/MM/yyyy').format(selectedNextAppointment!)
-                                : '21/11/2024',
-                            style: TextStyle(
-                              color: selectedNextAppointment != null
-                                  ? AppColors.textPrimary
-                                  : AppColors.textSecondary,
-                            ),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: AppColors.border),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          selectedNextAppointment != null
+                              ? DateFormat('dd/MM/yyyy').format(selectedNextAppointment!)
+                              : '21/11/2024',
+                          style: TextStyle(
+                            color: selectedNextAppointment != null
+                                ? AppColors.textPrimary
+                                : AppColors.textSecondary,
                           ),
-                          Icon(
-                            Icons.calendar_today,
-                            color: AppColors.primary,
-                            size: AppSpacing.md + 4,
-                          ),
-                        ],
-                      ),
+                        ),
+                        Icon(
+                          Icons.calendar_today,
+                          color: AppColors.primary,
+                          size: AppSpacing.md + 4,
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            ElevatedButton(
-              onPressed: onAppointmentsPressed,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.md,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                 ),
               ),
-              child: Text(
-                l10n.appointments.toUpperCase(),
-                style: const TextStyle(
-                  color: AppColors.textOnPrimary,
-                  fontSize: AppSpacing.md,
+              const SizedBox(width: AppSpacing.md),
+              ElevatedButton(
+                onPressed: onAppointmentsPressed,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                  ),
+                ),
+                child: Text(
+                  l10n.appointments.toUpperCase(),
+                  style: const TextStyle(
+                    color: AppColors.textOnPrimary,
+                    fontSize: AppSpacing.md,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );

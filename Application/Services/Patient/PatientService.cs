@@ -5,6 +5,7 @@ using Application.Services.Base;
 using AutoMapper;
 using Domain.Entities;
 using Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using System;
 using System.Collections.Generic;
@@ -145,8 +146,12 @@ namespace Application.Services.Patient
                 PatientId = patientId,
                 MedicationId = medication.Id,
                 Dosage = normalizedTherapyName,
-                Frequency = "Po preporuci doktora",
+                DiseaseType = request.DiseaseType,
+                Frequency = string.IsNullOrWhiteSpace(request.Frequency)
+                    ? "Po preporuci doktora"
+                    : request.Frequency.Trim(),
                 StartDate = request.StartDate ?? DateTime.UtcNow,
+                EndDate = request.EndDate,
                 IsActive = request.IsActive,
                 Instructions = request.Instructions,
                 CreatedAt = DateTime.UtcNow,
@@ -167,11 +172,711 @@ namespace Application.Services.Patient
                     TherapyName = t.Medication != null && !string.IsNullOrWhiteSpace(t.Medication.Name)
                         ? t.Medication.Name
                         : t.Dosage,
-                    Instructions = t.Instructions,
+                    Instructions = !string.IsNullOrWhiteSpace(t.Instructions)
+                        ? t.Instructions
+                        : t.Medication!.Description,
+                    Frequency = t.Frequency,
+                    DiseaseType = t.DiseaseType,
                     StartDate = t.StartDate,
+                    EndDate = t.EndDate,
                     IsActive = t.IsActive,
                 })
                 .ToList();
+        }
+
+        public List<PatientTherapyModel> GetMyTherapies(string patientId)
+        {
+            var dayStart = DateTime.UtcNow.Date;
+            var dayEnd = dayStart.AddDays(1);
+
+            return dbContext.Therapies
+                .Where(t => t.PatientId == patientId && t.IsActive)
+                .OrderByDescending(t => t.StartDate)
+                .Select(t => new PatientTherapyModel
+                {
+                    Id = t.Id,
+                    TherapyName = t.Medication != null && !string.IsNullOrWhiteSpace(t.Medication.Name)
+                        ? t.Medication.Name
+                        : t.Dosage,
+                    Instructions = !string.IsNullOrWhiteSpace(t.Instructions)
+                        ? t.Instructions
+                        : t.Medication!.Description,
+                    Frequency = t.Frequency,
+                    DiseaseType = t.DiseaseType,
+                    StartDate = t.StartDate,
+                    EndDate = t.EndDate,
+                    IsActive = t.IsActive,
+                    TakenToday = t.TherapyLogs != null && t.TherapyLogs.Any(log =>
+                        log.IsTaken &&
+                        log.TakenAt >= dayStart &&
+                        log.TakenAt < dayEnd),
+                })
+                .ToList();
+        }
+
+        public void MarkTherapyTaken(string patientId, int therapyId, TherapyTakenRequest request)
+        {
+            var therapy = dbContext.Therapies
+                .FirstOrDefault(t => t.Id == therapyId && t.PatientId == patientId);
+
+            if (therapy == null)
+            {
+                throw new Exception("Therapy not found.");
+            }
+
+            var now = DateTime.UtcNow;
+            var dayStart = now.Date;
+            var dayEnd = dayStart.AddDays(1);
+
+            var existingLog = dbContext.TherapyLogs
+                .Where(log => log.TherapyId == therapyId &&
+                              log.TakenAt >= dayStart &&
+                              log.TakenAt < dayEnd)
+                .OrderByDescending(log => log.TakenAt)
+                .FirstOrDefault();
+
+            if (existingLog == null)
+            {
+                existingLog = new TherapyLog
+                {
+                    TherapyId = therapyId,
+                    TakenAt = now,
+                    IsTaken = request.IsTaken,
+                    Notes = request.Notes,
+                };
+
+                dbContext.TherapyLogs.Add(existingLog);
+            }
+            else
+            {
+                existingLog.IsTaken = request.IsTaken;
+                existingLog.Notes = request.Notes;
+                existingLog.TakenAt = now;
+            }
+
+            dbContext.SaveChanges();
+        }
+
+        public TherapyModel UpdateTherapy(string patientId, int therapyId, TherapyUpdateRequest request)
+        {
+            var therapy = dbContext.Therapies
+                .Include(t => t.Medication)
+                .FirstOrDefault(t => t.Id == therapyId && t.PatientId == patientId);
+
+            if (therapy == null)
+            {
+                throw new Exception("Therapy not found.");
+            }
+
+            var normalizedTherapyName = request.TherapyName?.Trim();
+            if (string.IsNullOrWhiteSpace(normalizedTherapyName))
+            {
+                throw new Exception("Therapy name is required.");
+            }
+
+            var medication = dbContext.Medications
+                .FirstOrDefault(m => m.Name == normalizedTherapyName);
+
+            if (medication == null)
+            {
+                medication = new Medication
+                {
+                    Name = normalizedTherapyName,
+                    Description = request.Instructions,
+                    Dosage = normalizedTherapyName,
+                    CreatedAt = DateTime.UtcNow,
+                };
+
+                dbContext.Medications.Add(medication);
+                dbContext.SaveChanges();
+            }
+
+            therapy.MedicationId = medication.Id;
+            therapy.Dosage = normalizedTherapyName;
+            therapy.Instructions = request.Instructions;
+            therapy.Frequency = string.IsNullOrWhiteSpace(request.Frequency)
+                ? therapy.Frequency
+                : request.Frequency.Trim();
+            therapy.DiseaseType = request.DiseaseType;
+            therapy.StartDate = request.StartDate ?? therapy.StartDate;
+            therapy.EndDate = request.EndDate ?? therapy.EndDate;
+            therapy.IsActive = request.IsActive;
+            therapy.UpdatedAt = DateTime.UtcNow;
+            if (!string.IsNullOrWhiteSpace(request.Instructions))
+            {
+                medication.Description = request.Instructions;
+            }
+
+            dbContext.SaveChanges();
+
+            return new TherapyModel
+            {
+                Id = therapy.Id,
+                TherapyName = medication.Name,
+                Instructions = !string.IsNullOrWhiteSpace(therapy.Instructions)
+                    ? therapy.Instructions
+                    : medication.Description,
+                Frequency = therapy.Frequency,
+                DiseaseType = therapy.DiseaseType,
+                StartDate = therapy.StartDate,
+                EndDate = therapy.EndDate,
+                IsActive = therapy.IsActive,
+            };
+        }
+
+        public void DeleteTherapy(string patientId, int therapyId)
+        {
+            var therapy = dbContext.Therapies
+                .FirstOrDefault(t => t.Id == therapyId && t.PatientId == patientId);
+
+            if (therapy == null)
+            {
+                throw new Exception("Therapy not found.");
+            }
+
+            dbContext.Therapies.Remove(therapy);
+            dbContext.SaveChanges();
+        }
+
+        public List<AppointmentModel> GetAppointments(string patientId)
+        {
+            var appointments = dbContext.Appointments
+                .Where(a => a.PatientId == patientId)
+                .OrderByDescending(a => a.AppointmentDate)
+                .Select(a => new AppointmentModel
+                {
+                    Id = a.Id,
+                    AppointmentDate = a.AppointmentDate,
+                    AppointmentType = a.AppointmentType,
+                    Status = a.Status,
+                    Location = a.Location,
+                    Notes = a.Notes,
+                    DoctorName = a.Doctor != null
+                        ? string.Concat(a.Doctor.FirstName, " ", a.Doctor.LastName)
+                        : null,
+                })
+                .ToList();
+
+            // AppointmentDate se u bazi čuva kao UTC, ali EF Core ga učitava kao
+            // DateTimeKind.Unspecified, pa JSON serijalizacija ne dodaje "Z" oznaku.
+            // Bez nje Flutter klijent tumači vrijeme kao lokalno umjesto UTC, što
+            // uzrokuje pomak za razliku vremenske zone (npr. 15:30 prikazano kao 13:30).
+            foreach (var appointment in appointments)
+            {
+                appointment.AppointmentDate = DateTime.SpecifyKind(appointment.AppointmentDate, DateTimeKind.Utc);
+            }
+
+            return appointments;
+        }
+
+        public List<AppointmentModel> GetDoctorAppointments(string doctorId, DateTime from, DateTime to)
+        {
+            var fromUtc = DateTime.SpecifyKind(from, DateTimeKind.Utc);
+            var toUtc = DateTime.SpecifyKind(to, DateTimeKind.Utc);
+
+            var appointments = dbContext.Appointments
+                .Where(a => a.DoctorId == doctorId &&
+                            a.AppointmentDate >= fromUtc &&
+                            a.AppointmentDate < toUtc &&
+                            a.Status != "Cancelled" &&
+                            a.Status != "Otkazan")
+                .OrderBy(a => a.AppointmentDate)
+                .Select(a => new AppointmentModel
+                {
+                    Id = a.Id,
+                    AppointmentDate = a.AppointmentDate,
+                    AppointmentType = a.AppointmentType,
+                    Status = a.Status,
+                    Location = a.Location,
+                    Notes = a.Notes,
+                    PatientName = a.Patient != null
+                        ? string.Concat(a.Patient.FirstName, " ", a.Patient.LastName)
+                        : null,
+                })
+                .ToList();
+
+            // AppointmentDate se u bazi čuva kao UTC (vidi napomenu u GetAppointments).
+            foreach (var appointment in appointments)
+            {
+                appointment.AppointmentDate = DateTime.SpecifyKind(appointment.AppointmentDate, DateTimeKind.Utc);
+            }
+
+            return appointments;
+        }
+
+        public void CancelDoctorAppointment(string doctorId, int appointmentId)
+        {
+            var appointment = dbContext.Appointments
+                .FirstOrDefault(a => a.Id == appointmentId && a.DoctorId == doctorId);
+
+            if (appointment == null)
+            {
+                throw new Exception("Termin nije pronađen.");
+            }
+
+            if (appointment.Status == "Cancelled" || appointment.Status == "Otkazan")
+            {
+                return;
+            }
+
+            appointment.Status = "Otkazan";
+            appointment.UpdatedAt = DateTime.UtcNow;
+            dbContext.SaveChanges();
+        }
+
+        public List<NotificationModel> GetDoctorNotifications(string doctorId, int take = 10)
+        {
+            var now = DateTime.UtcNow;
+            var upcomingAppointments = dbContext.Appointments
+                .Include(a => a.Patient)
+                .Where(a => a.DoctorId == doctorId &&
+                    a.AppointmentDate >= now &&
+                    a.Status != "Cancelled" &&
+                    a.Status != "Otkazan")
+                .OrderBy(a => a.AppointmentDate)
+                .Take(20)
+                .ToList();
+
+            var reminderNotifications = dbContext.Notifications
+                .Where(n => n.UserId == doctorId && n.Type == "Reminder")
+                .OrderByDescending(n => n.CreatedAt)
+                .Take(50)
+                .ToList();
+
+            foreach (var appointment in upcomingAppointments)
+            {
+                var patientName = appointment.Patient != null
+                    ? $"{appointment.Patient.FirstName} {appointment.Patient.LastName}".Trim()
+                    : "Pacijent";
+
+                var message = $"{patientName} • {appointment.AppointmentDate:dd.MM. HH:mm}";
+                var alreadyExists = reminderNotifications.Any(n =>
+                    n.UserId == doctorId &&
+                    n.Title == "Podsetnik da imate termin" &&
+                    n.Message == message);
+
+                if (!alreadyExists)
+                {
+                    var notification = new Domain.Entities.Notification
+                    {
+                        UserId = doctorId,
+                        Title = "Podsetnik da imate termin",
+                        Message = message,
+                        Type = "Reminder",
+                        SendEmail = true,
+                        IsRead = false,
+                        CreatedAt = DateTime.UtcNow,
+                    };
+
+                    dbContext.Notifications.Add(notification);
+                    reminderNotifications.Insert(0, notification);
+                }
+            }
+
+            dbContext.SaveChanges();
+
+            return reminderNotifications
+                .OrderByDescending(n => n.CreatedAt)
+                .Take(take)
+                .Select(n => new NotificationModel
+                {
+                    Id = n.Id,
+                    UserId = n.UserId,
+                    Title = n.Title,
+                    Message = n.Message,
+                    Type = n.Type,
+                    IsRead = n.IsRead,
+                    SendEmail = n.SendEmail,
+                    CreatedAt = n.CreatedAt,
+                    ReadAt = n.ReadAt,
+                })
+                .ToList();
+        }
+
+        public void MarkDoctorNotificationAsRead(string doctorId, int notificationId)
+        {
+            var notification = dbContext.Notifications
+                .FirstOrDefault(n => n.Id == notificationId && n.UserId == doctorId);
+
+            if (notification == null)
+            {
+                throw new Exception("Notification not found.");
+            }
+
+            notification.IsRead = true;
+            notification.ReadAt = DateTime.UtcNow;
+            dbContext.SaveChanges();
+        }
+
+        public List<PatientParameterReadingModel> GetLatestParameterReadings(string patientId)
+        {
+            var latestByKey = dbContext.PatientParameters
+                .Include(pp => pp.Parameter)
+                .Where(pp => pp.PatientId == patientId && pp.Parameter != null)
+                .AsEnumerable()
+                .Select(pp => new
+                {
+                    ParameterKey = ResolveParameterKey(pp.Parameter!.ParameterName),
+                    pp.Value,
+                    pp.RecordedAt,
+                })
+                .Where(x => x.ParameterKey != null)
+                .GroupBy(x => x.ParameterKey!)
+                .Select(g => g.OrderByDescending(x => x.RecordedAt).First())
+                .ToDictionary(
+                    x => x.ParameterKey!,
+                    x => new PatientParameterReadingModel
+                    {
+                        ParameterKey = x.ParameterKey!,
+                        Value = x.Value,
+                        RecordedAt = DateTime.SpecifyKind(x.RecordedAt, DateTimeKind.Utc),
+                    });
+
+            var orderedKeys = new[]
+            {
+                "blood_pressure_systolic",
+                "blood_pressure_diastolic",
+                "heart_rate",
+                "heart_rate_variability",
+                "oxygen_saturation",
+                "body_temperature",
+                "body_weight",
+                "body_height",
+            };
+
+            var result = new List<PatientParameterReadingModel>();
+            foreach (var key in orderedKeys)
+            {
+                if (latestByKey.TryGetValue(key, out var reading))
+                {
+                    result.Add(reading);
+                }
+            }
+
+            return result;
+        }
+
+        public List<PatientParameterReadingModel> GetParameterReadings(string patientId, string parameterKey, int days)
+        {
+            var keys = ResolveRequestedKeys(parameterKey);
+            var applyDateFilter = days > 0;
+            var start = applyDateFilter
+                ? DateTime.UtcNow.Date.AddDays(-(days - 1))
+                : DateTime.MinValue;
+
+            return dbContext.PatientParameters
+                .Include(pp => pp.Parameter)
+                .Where(pp => pp.PatientId == patientId && pp.Parameter != null)
+                .AsEnumerable()
+                .Select(pp => new
+                {
+                    ParameterKey = ResolveParameterKey(pp.Parameter!.ParameterName),
+                    pp.Value,
+                    pp.RecordedAt,
+                })
+                .Where(x => x.ParameterKey != null &&
+                            keys.Contains(x.ParameterKey!) &&
+                            (!applyDateFilter || x.RecordedAt >= start))
+                .OrderBy(x => x.RecordedAt)
+                .Select(x => new PatientParameterReadingModel
+                {
+                    ParameterKey = x.ParameterKey!,
+                    Value = x.Value,
+                    RecordedAt = DateTime.SpecifyKind(x.RecordedAt, DateTimeKind.Utc),
+                })
+                .ToList();
+        }
+
+        public void AddParameterReading(string patientId, string parameterKey, ParameterReadingInsertRequest request)
+        {
+            var patientExists = _userManager.Users.OfType<Domain.Entities.Patient>().Any(p => p.Id == patientId);
+            if (!patientExists)
+            {
+                throw new Exception($"Patient with id {patientId} not found");
+            }
+
+            var normalizedKey = (parameterKey ?? string.Empty).Trim().ToLowerInvariant();
+            var recordedAt = request.RecordedAt?.ToUniversalTime() ?? DateTime.UtcNow;
+
+            if (normalizedKey == "blood_pressure")
+            {
+                if (!request.SecondaryValue.HasValue)
+                {
+                    throw new Exception("Diastolic value is required for blood pressure.");
+                }
+
+                AddSingleParameterReading(patientId, "blood_pressure_systolic", request.Value, recordedAt);
+                AddSingleParameterReading(patientId, "blood_pressure_diastolic", request.SecondaryValue.Value, recordedAt);
+                return;
+            }
+
+            var allowed = new[]
+            {
+                "blood_pressure_systolic",
+                "blood_pressure_diastolic",
+                "heart_rate",
+                "heart_rate_variability",
+                "oxygen_saturation",
+                "body_temperature",
+                "body_weight",
+                "body_height",
+            };
+
+            if (!allowed.Contains(normalizedKey))
+            {
+                throw new Exception("Unsupported parameter key.");
+            }
+
+            AddSingleParameterReading(patientId, normalizedKey, request.Value, recordedAt);
+        }
+
+        private static HashSet<string> ResolveRequestedKeys(string parameterKey)
+        {
+            var normalized = (parameterKey ?? string.Empty).Trim().ToLowerInvariant();
+            if (normalized == "blood_pressure")
+            {
+                return new HashSet<string> { "blood_pressure_systolic", "blood_pressure_diastolic" };
+            }
+
+            return new HashSet<string> { normalized };
+        }
+
+        private void AddSingleParameterReading(string patientId, string normalizedKey, decimal value, DateTime recordedAt)
+        {
+            var parameter = dbContext.MedicalParameters
+                .AsEnumerable()
+                .FirstOrDefault(mp => ResolveParameterKey(mp.ParameterName) == normalizedKey);
+
+            if (parameter == null)
+            {
+                parameter = new MedicalParameter
+                {
+                    ParameterName = GetDefaultParameterName(normalizedKey),
+                    Unit = GetDefaultUnit(normalizedKey),
+                };
+
+                dbContext.MedicalParameters.Add(parameter);
+                dbContext.SaveChanges();
+            }
+
+            var reading = new PatientParameter
+            {
+                PatientId = patientId,
+                ParameterId = parameter.Id,
+                Value = value,
+                RecordedAt = recordedAt,
+            };
+
+            dbContext.PatientParameters.Add(reading);
+            dbContext.SaveChanges();
+        }
+
+        private static string GetDefaultParameterName(string parameterKey)
+        {
+            return parameterKey switch
+            {
+                "blood_pressure_systolic" => "Krvni pritisak sistolicki",
+                "blood_pressure_diastolic" => "Krvni pritisak dijastolicki",
+                "heart_rate" => "Otkucaji srca",
+                "heart_rate_variability" => "Varijabilnost otkucaja srca",
+                "oxygen_saturation" => "Saturacija kisika",
+                "body_temperature" => "Tjelesna temperatura",
+                "body_weight" => "Tjelesna tezina",
+                "body_height" => "Visina",
+                _ => parameterKey,
+            };
+        }
+
+        private static string GetDefaultUnit(string parameterKey)
+        {
+            return parameterKey switch
+            {
+                "blood_pressure_systolic" => "mmHg",
+                "blood_pressure_diastolic" => "mmHg",
+                "heart_rate" => "BPM",
+                "heart_rate_variability" => "ms",
+                "oxygen_saturation" => "%",
+                "body_temperature" => "°C",
+                "body_weight" => "kg",
+                "body_height" => "cm",
+                _ => string.Empty,
+            };
+        }
+
+        private static string? ResolveParameterKey(string? parameterName)
+        {
+            if (string.IsNullOrWhiteSpace(parameterName))
+            {
+                return null;
+            }
+
+            var value = NormalizeParameterName(parameterName);
+
+            if (value.Contains("systolic") || value.Contains("sistolicki") || value.Contains("gornji"))
+            {
+                return "blood_pressure_systolic";
+            }
+
+            if (value.Contains("diastolic") || value.Contains("dijastolicki") || value.Contains("donji"))
+            {
+                return "blood_pressure_diastolic";
+            }
+
+            if (value.Contains("hrv") || value.Contains("variability") || value.Contains("varijabilnost"))
+            {
+                return "heart_rate_variability";
+            }
+
+            if (value.Contains("heart rate") || value.Contains("heartrate") || value.Contains("otkucaji") || value.Contains("puls"))
+            {
+                return "heart_rate";
+            }
+
+            if (value.Contains("spo2") || value.Contains("saturacija") || value.Contains("oxygen"))
+            {
+                return "oxygen_saturation";
+            }
+
+            if (value.Contains("temperatura") || value.Contains("temperature"))
+            {
+                return "body_temperature";
+            }
+
+            if (value.Contains("tezina") || value.Contains("weight"))
+            {
+                return "body_weight";
+            }
+
+            if (value.Contains("visina") || value.Contains("height"))
+            {
+                return "body_height";
+            }
+
+            return null;
+        }
+
+        private static string NormalizeParameterName(string value)
+        {
+            return value
+                .Trim()
+                .ToLowerInvariant()
+                .Replace("č", "c")
+                .Replace("ć", "c")
+                .Replace("š", "s")
+                .Replace("ž", "z")
+                .Replace("đ", "dj")
+                .Replace("_", " ")
+                .Replace("-", " ");
+        }
+
+        public void AddAppointment(string patientId, string doctorId, AppointmentInsertRequest request)
+        {
+            var patient = _userManager.Users.OfType<Domain.Entities.Patient>()
+                .FirstOrDefault(p => p.Id == patientId);
+
+            if (patient == null)
+            {
+                throw new Exception($"Patient with id {patientId} not found");
+            }
+
+            var doctor = _userManager.Users.OfType<Domain.Entities.Doctor>()
+                .FirstOrDefault(d => d.Id == doctorId);
+
+            if (doctor == null)
+            {
+                throw new Exception("Doctor not found");
+            }
+
+            if (request.AppointmentDate <= DateTime.UtcNow)
+            {
+                throw new Exception("Termin mora biti u budućnosti");
+            }
+
+            var doctorIsBusy = dbContext.Appointments.Any(a =>
+                a.DoctorId == doctorId &&
+                a.AppointmentDate == request.AppointmentDate &&
+                a.Status != "Cancelled" &&
+                a.Status != "Otkazan");
+
+            if (doctorIsBusy)
+            {
+                throw new Exception("Doktor je zauzet u odabranom terminu");
+            }
+
+            var appointment = new Appointment
+            {
+                PatientId = patientId,
+                DoctorId = doctorId,
+                AppointmentDate = request.AppointmentDate,
+                AppointmentType = string.IsNullOrWhiteSpace(request.AppointmentType)
+                    ? "Kontrola"
+                    : request.AppointmentType.Trim(),
+                Status = "Zakazano",
+                Location = request.Location,
+                Notes = request.Notes,
+                CreatedAt = DateTime.UtcNow,
+            };
+
+            dbContext.Appointments.Add(appointment);
+            dbContext.SaveChanges();
+        }
+
+        public List<DateTime> GetAvailableAppointmentSlots(string patientId, string doctorId, DateTime date)
+        {
+            return GetAvailableAppointmentSlotsForDoctor(doctorId, date);
+        }
+
+        public List<DoctorLookupModel> GetDoctorsForAppointments()
+        {
+            return _userManager.Users
+                .OfType<Domain.Entities.Doctor>()
+                .Where(d => d.IsActive)
+                .OrderBy(d => d.FirstName)
+                .ThenBy(d => d.LastName)
+                .Select(d => new DoctorLookupModel
+                {
+                    DoctorId = d.Id,
+                    FullName = string.Concat(d.FirstName, " ", d.LastName),
+                    Specialization = d.Specialization,
+                })
+                .ToList();
+        }
+
+        public List<DateTime> GetAvailableAppointmentSlotsForDoctor(string doctorId, DateTime date)
+        {
+            var dayStart = date.ToUniversalTime().Date;
+            var dayEnd = dayStart.AddDays(1);
+
+            var busySlots = dbContext.Appointments
+                .Where(a => a.DoctorId == doctorId &&
+                            a.AppointmentDate >= dayStart &&
+                            a.AppointmentDate < dayEnd &&
+                            a.Status != "Cancelled" &&
+                            a.Status != "Otkazan")
+                .Select(a => a.AppointmentDate)
+                .ToList();
+
+            var available = new List<DateTime>();
+            const int startHour = 8;
+            const int endHour = 16;
+
+            for (var hour = startHour; hour < endHour; hour++)
+            {
+                var slotOnHour = dayStart.AddHours(hour);
+                var slotOnHalfHour = dayStart.AddHours(hour).AddMinutes(30);
+
+                if (slotOnHour > DateTime.UtcNow && !busySlots.Contains(slotOnHour))
+                {
+                    available.Add(slotOnHour);
+                }
+
+                if (slotOnHalfHour > DateTime.UtcNow && !busySlots.Contains(slotOnHalfHour))
+                {
+                    available.Add(slotOnHalfHour);
+                }
+            }
+
+            return available.OrderBy(s => s).ToList();
         }
 
         public override IQueryable<Domain.Entities.Patient> AddFilter(PatientSearchObject search, IQueryable<Domain.Entities.Patient> query)
