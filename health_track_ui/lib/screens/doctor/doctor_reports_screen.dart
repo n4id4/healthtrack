@@ -179,14 +179,20 @@ class _DoctorReportsScreenState extends State<DoctorReportsScreen> {
           ? const Center(child: Text('Nema dostupnih pacijenata.'))
           : LayoutBuilder(
               builder: (context, constraints) {
-                final columns = constraints.maxWidth >= 1200 ? 3 : 2;
-                final cardWidth =
-                    (constraints.maxWidth - 28 * (columns - 1)) / columns;
+                final available = constraints.maxWidth - 56;
+                final columns = available >= 1500
+                    ? 4
+                    : available >= 950
+                    ? 3
+                    : available >= 600
+                    ? 2
+                    : 1;
+                final cardWidth = (available - 20 * (columns - 1)) / columns;
 
                 return SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(28, 24, 28, 36),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const Text(
                         'Izvještaji i analitika',

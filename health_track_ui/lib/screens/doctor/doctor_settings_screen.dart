@@ -10,7 +10,8 @@ import '../../widgets/doctor_navbar.dart';
 import '../../widgets/language_switcher.dart';
 
 class DoctorSettingsScreen extends StatefulWidget {
-  const DoctorSettingsScreen({super.key});
+  final bool embedded;
+  const DoctorSettingsScreen({super.key, this.embedded = false});
 
   @override
   State<DoctorSettingsScreen> createState() => _DoctorSettingsScreenState();
@@ -79,100 +80,104 @@ class _DoctorSettingsScreenState extends State<DoctorSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: const DoctorNavBar(currentPage: 'settings'),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Postavke',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Upravljajte sigurnošću računa i preferencama aplikacije.',
-                ),
-                const SizedBox(height: 24),
-                _SettingsCard(
-                  title: 'Sigurnost računa',
-                  icon: Icons.lock_outline,
-                  child: Column(
-                    children: [
-                      _passwordField(
-                        'Trenutna lozinka',
-                        _currentPasswordController,
-                      ),
-                      const SizedBox(height: 12),
-                      _passwordField('Nova lozinka', _newPasswordController),
-                      const SizedBox(height: 12),
-                      _passwordField(
-                        'Potvrdi novu lozinku',
-                        _confirmPasswordController,
-                      ),
-                      const SizedBox(height: 16),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: FilledButton.icon(
-                          onPressed: _isSaving ? null : _changePassword,
-                          icon: const Icon(Icons.save_outlined),
-                          label: Text(
-                            _isSaving ? 'Čuvanje...' : 'Promijeni lozinku',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _SettingsCard(
-                  title: 'Preferencije',
-                  icon: Icons.tune,
-                  child: Column(
-                    children: [
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.language),
-                        title: Text(l10n.language),
-                        trailing: const LanguageSwitcher(),
-                      ),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        secondary: const Icon(Icons.notifications_outlined),
-                        title: const Text('Obavijesti'),
-                        subtitle: const Text(
-                          'Primajte obavijesti o terminima i promjenama.',
-                        ),
-                        value: _notificationsEnabled,
-                        onChanged: (value) =>
-                            setState(() => _notificationsEnabled = value),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _SettingsCard(
-                  title: 'Sesija',
-                  icon: Icons.logout,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton.icon(
-                      onPressed: _logout,
-                      icon: const Icon(Icons.logout),
-                      label: Text(l10n.logout),
+    final content = SingleChildScrollView(
+      padding: const EdgeInsets.all(32),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 900),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Postavke',
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Upravljajte sigurnošću računa i preferencama aplikacije.',
+              ),
+              const SizedBox(height: 24),
+              _SettingsCard(
+                title: 'Sigurnost računa',
+                icon: Icons.lock_outline,
+                child: Column(
+                  children: [
+                    _passwordField(
+                      'Trenutna lozinka',
+                      _currentPasswordController,
                     ),
+                    const SizedBox(height: 12),
+                    _passwordField('Nova lozinka', _newPasswordController),
+                    const SizedBox(height: 12),
+                    _passwordField(
+                      'Potvrdi novu lozinku',
+                      _confirmPasswordController,
+                    ),
+                    const SizedBox(height: 16),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: FilledButton.icon(
+                        onPressed: _isSaving ? null : _changePassword,
+                        icon: const Icon(Icons.save_outlined),
+                        label: Text(
+                          _isSaving ? 'Čuvanje...' : 'Promijeni lozinku',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              _SettingsCard(
+                title: 'Preferencije',
+                icon: Icons.tune,
+                child: Column(
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.language),
+                      title: Text(l10n.language),
+                      trailing: const LanguageSwitcher(),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: const Icon(Icons.notifications_outlined),
+                      title: const Text('Obavijesti'),
+                      subtitle: const Text(
+                        'Primajte obavijesti o terminima i promjenama.',
+                      ),
+                      value: _notificationsEnabled,
+                      onChanged: (value) =>
+                          setState(() => _notificationsEnabled = value),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              _SettingsCard(
+                title: 'Sesija',
+                icon: Icons.logout,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: _logout,
+                    icon: const Icon(Icons.logout),
+                    label: Text(l10n.logout),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
+    );
+
+    if (widget.embedded) return content;
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: const DoctorNavBar(currentPage: 'settings'),
+      body: content,
     );
   }
 

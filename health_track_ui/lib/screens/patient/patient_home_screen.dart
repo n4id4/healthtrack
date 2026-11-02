@@ -12,6 +12,8 @@ import 'patient_appointments_screen.dart';
 import 'patient_journal_screen.dart';
 import 'patient_notifications_screen.dart';
 import 'patient_therapies_screen.dart';
+import '../doctor/doctor_settings_screen.dart';
+import '../../widgets/language_switcher.dart';
 
 class PatientHomeScreen extends StatefulWidget {
   const PatientHomeScreen({super.key});
@@ -119,40 +121,79 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF3F8FC),
-      body: SafeArea(
-        child: IndexedStack(
-          index: _currentTabIndex,
-          children: [
-            _buildHomeOverview(context),
-            _buildParameterOverview(context),
-            const PatientTherapiesScreen(),
-            const PatientAppointmentsScreen(),
-            _buildRecordsTab(context),
-            PatientNotificationsScreen(
-              onLogout: () async {
-                await authProvider.logout();
-                if (!context.mounted) return;
-                Navigator.of(
-                  context,
-                ).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
-              },
-            ),
-          ],
+    final tabs = IndexedStack(
+      index: _currentTabIndex,
+      children: [
+        _buildHomeOverview(context),
+        _buildParameterOverview(context),
+        const PatientTherapiesScreen(),
+        const PatientAppointmentsScreen(),
+        _buildRecordsTab(context),
+        PatientNotificationsScreen(
+          onLogout: () async {
+            await authProvider.logout();
+            if (!context.mounted) return;
+            Navigator.of(
+              context,
+            ).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+          },
         ),
-      ),
-      bottomNavigationBar: _PatientBottomNavBar(
-        currentIndex: _currentTabIndex,
-        onChanged: (index) {
-          setState(() {
-            if (index == 4 && _currentTabIndex == 4) {
-              _recordsView = null;
-            }
-            _currentTabIndex = index;
-          });
-        },
-      ),
+        const DoctorSettingsScreen(embedded: true),
+      ],
+    );
+
+    void selectTab(int index) {
+      setState(() {
+        if (index == 4 && _currentTabIndex == 4) {
+          _recordsView = null;
+        }
+        _currentTabIndex = index;
+      });
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isDesktop = constraints.maxWidth >= 900;
+
+        if (isDesktop) {
+          return Scaffold(
+            backgroundColor: const Color(0xFFF3F8FC),
+            body: Column(
+              children: [
+                _PatientTopNavBar(
+                  currentIndex: _currentTabIndex,
+                  onChanged: selectTab,
+                  onLogout: () async {
+                    await authProvider.logout();
+                    if (!context.mounted) return;
+                    Navigator.of(
+                      context,
+                    ).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+                  },
+                ),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1200),
+                      child: tabs,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return Scaffold(
+          backgroundColor: const Color(0xFFF3F8FC),
+          body: SafeArea(child: tabs),
+          bottomNavigationBar: _PatientBottomNavBar(
+            currentIndex: _currentTabIndex,
+            onChanged: selectTab,
+          ),
+        );
+      },
     );
   }
 
@@ -1107,6 +1148,146 @@ class _DiagnosisEmptyState extends StatelessWidget {
           color: Color(0xFF667085),
           fontWeight: FontWeight.w600,
         ),
+      ),
+    );
+  }
+}
+
+class _PatientTopNavBar extends StatelessWidget {
+  final int currentIndex;
+  final ValueChanged<int> onChanged;
+  final Future<void> Function() onLogout;
+
+  const _PatientTopNavBar({
+    required this.currentIndex,
+    required this.onChanged,
+    required this.onLogout,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const items = <(String, int)>[
+      ('Početna', 0),
+      ('Mjerenja', 1),
+      ('Terapije', 2),
+      ('Termini', 3),
+      ('Zdravstveni karton', 4),
+      ('Postavke', 6),
+    ];
+
+    return Container(
+      height: 70,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x1A000000),
+            blurRadius: 4,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.health_and_safety,
+            color: Color(0xFF3B82F6),
+            size: 32,
+          ),
+          const SizedBox(width: 8),
+          const Text(
+            'HEALTHTRACK',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF111827),
+              letterSpacing: 1.2,
+            ),
+          ),
+          const SizedBox(width: 48),
+          for (final item in items) ...[
+            InkWell(
+              onTap: () => onChanged(item.$2),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  item.$1,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: currentIndex == item.$2
+                        ? FontWeight.w600
+                        : FontWeight.w400,
+                    color: currentIndex == item.$2
+                        ? const Color(0xFF3B82F6)
+                        : const Color(0xFF4B5563),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 32),
+          ],
+          const Spacer(),
+          const LanguageSwitcher(),
+          const SizedBox(width: 8),
+          IconButton(
+            tooltip: 'Obavijesti',
+            icon: const Icon(Icons.notifications_outlined),
+            color: const Color(0xFF6B7280),
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => Dialog(
+                insetPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 24,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: 520,
+                    maxHeight: 640,
+                  ),
+                  child: const PatientNotificationsScreen(),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          PopupMenuButton<String>(
+            tooltip: 'Profil',
+            icon: const Icon(Icons.account_circle_outlined, size: 28),
+            iconColor: const Color(0xFF6B7280),
+            onSelected: (value) {
+              if (value == 'settings') {
+                onChanged(6);
+              } else {
+                onLogout();
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: 'settings',
+                child: Row(
+                  children: [
+                    Icon(Icons.settings, size: 20),
+                    SizedBox(width: 8),
+                    Text('Postavke'),
+                  ],
+                ),
+              ),
+              PopupMenuDivider(),
+              PopupMenuItem(
+                value: 'logout',
+                child: Row(
+                  children: [
+                    Icon(Icons.logout, size: 20, color: Color(0xFFD92D20)),
+                    SizedBox(width: 8),
+                    Text('Odjava', style: TextStyle(color: Color(0xFFD92D20))),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
