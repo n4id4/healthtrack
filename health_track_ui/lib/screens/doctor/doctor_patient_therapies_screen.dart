@@ -129,10 +129,36 @@ class _DoctorPatientTherapiesScreenState
   }
 
   Future<bool?> _openTherapyDialog({TherapyModel? existing}) async {
-    String therapyName = existing?.therapyName ?? '';
-    String instructions = existing?.instructions ?? '';
+    final nameController = TextEditingController(
+      text: existing?.therapyName ?? '',
+    );
+    final dosageController = TextEditingController(
+      text: existing?.dosage ?? '',
+    );
+    final frequencyController = TextEditingController(
+      text: existing?.frequency ?? '',
+    );
+    final instructionsController = TextEditingController(
+      text: existing?.instructions ?? '',
+    );
+    final medicationInfoController = TextEditingController(
+      text: existing?.medicationInfo ?? '',
+    );
+    final reminderTitleController = TextEditingController(
+      text: existing?.reminderTitle ?? '',
+    );
+    final reminderMessageController = TextEditingController(
+      text: existing?.reminderMessage ?? '',
+    );
+    String reminderTime = existing?.reminderTime ?? '';
+    bool reminderEmailEnabled = existing?.reminderEmailEnabled ?? false;
     DiseaseType diseaseType = existing?.diseaseType ?? DiseaseType.other;
     final isMobileLayout = MediaQuery.of(context).size.width < 900;
+
+    String? nullIfEmpty(String value) {
+      final trimmed = value.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
 
     final result = await showDialog<bool>(
       context: context,
@@ -146,56 +172,153 @@ class _DoctorPatientTherapiesScreenState
               title: Text(
                 existing == null ? 'Nova terapija' : 'Uredi terapiju',
               ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextFormField(
-                      initialValue: therapyName,
-                      onChanged: (value) => therapyName = value,
-                      decoration: const InputDecoration(
-                        labelText: 'Naziv terapije',
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextFormField(
-                      initialValue: instructions,
-                      onChanged: (value) => instructions = value,
-                      maxLines: 2,
-                      decoration: const InputDecoration(
-                        labelText: 'Instrukcije',
-                      ),
-                    ),
-                    if (isMobileLayout) ...[
-                      const SizedBox(height: 10),
-                      DropdownButtonFormField<DiseaseType>(
-                        initialValue: diseaseType,
+              content: SizedBox(
+                width: 480,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TextField(
+                        controller: nameController,
                         decoration: const InputDecoration(
-                          labelText: 'Vrsta bolesti',
+                          labelText: 'Naziv lijeka',
                         ),
-                        items: DiseaseType.values
-                            .map(
-                              (type) => DropdownMenuItem<DiseaseType>(
-                                value: type,
-                                child: Text(diseaseTypeLabel(type)),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: dosageController,
+                        decoration: const InputDecoration(
+                          labelText: 'Doza (npr. 10mg)',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: frequencyController,
+                        decoration: const InputDecoration(
+                          labelText: 'Učestalost (npr. 2 tablete dnevno)',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: instructionsController,
+                        maxLines: 2,
+                        decoration: const InputDecoration(
+                          labelText: 'Instrukcije',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: medicationInfoController,
+                        maxLines: 4,
+                        decoration: const InputDecoration(
+                          labelText: 'Informacije o lijeku',
+                          alignLabelWithHint: true,
+                        ),
+                      ),
+                      if (isMobileLayout) ...[
+                        const SizedBox(height: 10),
+                        DropdownButtonFormField<DiseaseType>(
+                          initialValue: diseaseType,
+                          decoration: const InputDecoration(
+                            labelText: 'Vrsta bolesti',
+                          ),
+                          items: DiseaseType.values
+                              .map(
+                                (type) => DropdownMenuItem<DiseaseType>(
+                                  value: type,
+                                  child: Text(diseaseTypeLabel(type)),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) {
+                              diseaseType = value;
+                            }
+                          },
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+                      const Text(
+                        'Podsjetnik',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: reminderTitleController,
+                        decoration: const InputDecoration(labelText: 'Naslov'),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: reminderMessageController,
+                        maxLines: 2,
+                        decoration: const InputDecoration(labelText: 'Poruka'),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                final parts = reminderTime.split(':');
+                                final initial = parts.length == 2
+                                    ? TimeOfDay(
+                                        hour: int.tryParse(parts[0]) ?? 8,
+                                        minute: int.tryParse(parts[1]) ?? 0,
+                                      )
+                                    : const TimeOfDay(hour: 8, minute: 0);
+                                final picked = await showTimePicker(
+                                  context: context,
+                                  initialTime: initial,
+                                );
+                                if (picked != null) {
+                                  setDialogState(() {
+                                    reminderTime =
+                                        '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+                                  });
+                                }
+                              },
+                              icon: const Icon(Icons.access_time, size: 18),
+                              label: Text(
+                                reminderTime.isEmpty
+                                    ? 'Vrijeme (HH:MM)'
+                                    : reminderTime,
                               ),
-                            )
-                            .toList(),
-                        onChanged: (value) {
-                          if (value != null) {
-                            diseaseType = value;
-                          }
-                        },
+                            ),
+                          ),
+                          if (reminderTime.isNotEmpty)
+                            IconButton(
+                              tooltip: 'Ukloni vrijeme',
+                              onPressed: () =>
+                                  setDialogState(() => reminderTime = ''),
+                              icon: const Icon(Icons.close, size: 18),
+                            ),
+                        ],
                       ),
-                    ],
-                    if (error != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        error!,
-                        style: const TextStyle(color: Colors.red, fontSize: 12),
+                      CheckboxListTile(
+                        value: reminderEmailEnabled,
+                        onChanged: (value) => setDialogState(
+                          () => reminderEmailEnabled = value ?? false,
+                        ),
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: const Text('Pošalji podsjetnik emailom'),
                       ),
+                      if (error != null) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          error!,
+                          style: const TextStyle(
+                            color: Colors.red,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
               actions: [
@@ -209,12 +332,11 @@ class _DoctorPatientTherapiesScreenState
                   onPressed: isSaving
                       ? null
                       : () async {
-                          final trimmedName = therapyName.trim();
-                          final trimmedInstructions = instructions.trim();
+                          final trimmedName = nameController.text.trim();
 
                           if (trimmedName.isEmpty) {
                             setDialogState(() {
-                              error = 'Naziv terapije je obavezan.';
+                              error = 'Naziv lijeka je obavezan.';
                             });
                             return;
                           }
@@ -224,15 +346,38 @@ class _DoctorPatientTherapiesScreenState
                             error = null;
                           });
 
+                          final dosage = nullIfEmpty(dosageController.text);
+                          final frequency = nullIfEmpty(
+                            frequencyController.text,
+                          );
+                          final instructions = nullIfEmpty(
+                            instructionsController.text,
+                          );
+                          final medicationInfo = nullIfEmpty(
+                            medicationInfoController.text,
+                          );
+                          final title = nullIfEmpty(
+                            reminderTitleController.text,
+                          );
+                          final message = nullIfEmpty(
+                            reminderMessageController.text,
+                          );
+                          final time = nullIfEmpty(reminderTime);
+
                           try {
                             if (existing == null) {
                               await _patientService.addTherapy(
                                 widget.patientId,
                                 trimmedName,
                                 diseaseType: diseaseType,
-                                instructions: trimmedInstructions.isEmpty
-                                    ? null
-                                    : trimmedInstructions,
+                                dosage: dosage,
+                                instructions: instructions,
+                                medicationInfo: medicationInfo,
+                                frequency: frequency,
+                                reminderTitle: title,
+                                reminderMessage: message,
+                                reminderTime: time,
+                                reminderEmailEnabled: reminderEmailEnabled,
                               );
                             } else {
                               await _patientService.updateTherapy(
@@ -240,13 +385,17 @@ class _DoctorPatientTherapiesScreenState
                                 existing.id,
                                 therapyName: trimmedName,
                                 diseaseType: diseaseType,
-                                instructions: trimmedInstructions.isEmpty
-                                    ? null
-                                    : trimmedInstructions,
-                                frequency: existing.frequency,
+                                dosage: dosage,
+                                instructions: instructions,
+                                medicationInfo: medicationInfo,
+                                frequency: frequency,
                                 startDate: existing.startDate,
                                 endDate: existing.endDate,
                                 isActive: existing.isActive,
+                                reminderTitle: title,
+                                reminderMessage: message,
+                                reminderTime: time,
+                                reminderEmailEnabled: reminderEmailEnabled,
                               );
                             }
 
@@ -282,9 +431,9 @@ class _DoctorPatientTherapiesScreenState
         );
       },
     );
+
     return result;
   }
-
   @override
   Widget build(BuildContext context) {
     final isMobileLayout = MediaQuery.of(context).size.width < 900;
@@ -425,7 +574,7 @@ class _DoctorPatientTherapiesScreenState
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      therapy.therapyName,
+                                      therapy.displayName,
                                       style: const TextStyle(
                                         fontSize: 21,
                                         fontWeight: FontWeight.w800,

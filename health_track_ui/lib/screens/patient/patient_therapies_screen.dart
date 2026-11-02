@@ -61,17 +61,7 @@ class _PatientTherapiesScreenState extends State<PatientTherapiesScreen> {
       _therapies = _therapies
           .map(
             (t) => t.id == therapy.id
-                ? TherapyModel(
-                    id: t.id,
-                    therapyName: t.therapyName,
-                    instructions: t.instructions,
-                    frequency: t.frequency,
-                    startDate: t.startDate,
-                    endDate: t.endDate,
-                    isActive: t.isActive,
-                    takenToday: updatedValue,
-                    diseaseType: t.diseaseType,
-                  )
+                ? t.copyWith(takenToday: updatedValue)
                 : t,
           )
           .toList();
@@ -88,17 +78,7 @@ class _PatientTherapiesScreenState extends State<PatientTherapiesScreen> {
         _therapies = _therapies
             .map(
               (t) => t.id == therapy.id
-                  ? TherapyModel(
-                      id: t.id,
-                      therapyName: t.therapyName,
-                      instructions: t.instructions,
-                      frequency: t.frequency,
-                      startDate: t.startDate,
-                      endDate: t.endDate,
-                      isActive: t.isActive,
-                      takenToday: !updatedValue,
-                      diseaseType: t.diseaseType,
-                    )
+                  ? t.copyWith(takenToday: !updatedValue)
                   : t,
             )
             .toList();
@@ -166,7 +146,7 @@ class _PatientTherapiesScreenState extends State<PatientTherapiesScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            therapy.therapyName,
+                            therapy.displayName,
                             style: const TextStyle(
                               fontSize: 21,
                               fontWeight: FontWeight.w800,
@@ -234,6 +214,68 @@ class _PatientTherapiesScreenState extends State<PatientTherapiesScreen> {
                           children: [
                             const Divider(height: 1, color: Color(0xFFE8EEF5)),
                             const SizedBox(height: 8),
+                            if (therapy.medicationInfo?.trim().isNotEmpty ==
+                                true) ...[
+                              const Text(
+                                'Informacije o lijeku',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Color(0xFF111827),
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                therapy.medicationInfo!,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  height: 1.3,
+                                  color: Color(0xFF454D57),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                            if (therapy.hasReminder) ...[
+                              const Text(
+                                'Podsjetnik',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Color(0xFF111827),
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              if (therapy.reminderTitle?.trim().isNotEmpty ==
+                                  true)
+                                Text(
+                                  therapy.reminderTitle!,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF454D57),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              if (therapy.reminderMessage?.trim().isNotEmpty ==
+                                  true)
+                                Text(
+                                  therapy.reminderMessage!,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF454D57),
+                                  ),
+                                ),
+                              if (therapy.reminderTime?.trim().isNotEmpty ==
+                                  true)
+                                Text(
+                                  'Vrijeme: ${therapy.reminderTime}${therapy.reminderEmailEnabled ? ' (email)' : ''}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF677381),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              const SizedBox(height: 8),
+                            ],
                             Text(
                               'Početak terapije: ${_formatDate(therapy.startDate)}',
                               style: const TextStyle(

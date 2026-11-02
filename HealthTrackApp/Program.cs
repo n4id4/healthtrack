@@ -1,3 +1,4 @@
+using API;
 using Application.Services.Patient;
 using Domain.Entities;
 using Infrastructure.Data;
@@ -97,6 +98,14 @@ builder.Services.AddSwaggerGen(c =>
 builder.Services.AddTransient<IPatientService, PatientService>();
 
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    dbContext.Database.Migrate();
+    await DevelopmentDataSeeder.SeedAsync(scope.ServiceProvider);
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

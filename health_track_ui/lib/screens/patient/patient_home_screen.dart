@@ -9,6 +9,8 @@ import '../../services/patient_service.dart';
 import '../../utils/app_routes.dart';
 import 'parameter_detail_screen.dart';
 import 'patient_appointments_screen.dart';
+import 'patient_journal_screen.dart';
+import 'patient_notifications_screen.dart';
 import 'patient_therapies_screen.dart';
 
 class PatientHomeScreen extends StatefulWidget {
@@ -22,6 +24,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
   final PatientService _patientService = PatientService();
 
   int _currentTabIndex = 1;
+  String? _recordsView;
   bool _isLoading = true;
   String? _errorMessage;
   List<PatientParameterReadingModel> _readings = const [];
@@ -126,10 +129,15 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
             _buildParameterOverview(context),
             const PatientTherapiesScreen(),
             const PatientAppointmentsScreen(),
-            _buildMedicalHistoryTab(context),
-            _PlaceholderTab(
-              icon: Icons.notifications_none,
-              text: AppLocalizations.of(context).navAlerts,
+            _buildRecordsTab(context),
+            PatientNotificationsScreen(
+              onLogout: () async {
+                await authProvider.logout();
+                if (!context.mounted) return;
+                Navigator.of(
+                  context,
+                ).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+              },
             ),
           ],
         ),
@@ -138,22 +146,13 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         currentIndex: _currentTabIndex,
         onChanged: (index) {
           setState(() {
+            if (index == 4 && _currentTabIndex == 4) {
+              _recordsView = null;
+            }
             _currentTabIndex = index;
           });
         },
       ),
-      floatingActionButton: _currentTabIndex == 5
-          ? FloatingActionButton(
-              onPressed: () async {
-                await authProvider.logout();
-                if (!context.mounted) return;
-                Navigator.of(
-                  context,
-                ).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
-              },
-              child: const Icon(Icons.logout),
-            )
-          : null,
     );
   }
 
@@ -249,6 +248,54 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildRecordsTab(BuildContext context) {
+    if (_recordsView == null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+        children: [
+          Text(
+            'Zapisi',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF111827),
+            ),
+          ),
+          const SizedBox(height: 18),
+          _QuickAction(
+            icon: Icons.description_outlined,
+            label: AppLocalizations.of(context).medicalHistory,
+            onTap: () => setState(() => _recordsView = 'history'),
+          ),
+          const SizedBox(height: 12),
+          _QuickAction(
+            icon: Icons.menu_book_outlined,
+            label: 'Dnevnik',
+            onTap: () => setState(() => _recordsView = 'journal'),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: IconButton(
+            onPressed: () => setState(() => _recordsView = null),
+            icon: const Icon(Icons.chevron_left, color: Color(0xFF2E7FEA)),
+          ),
+        ),
+        Expanded(
+          child: _recordsView == 'journal'
+              ? const HealthJournalScreen()
+              : _buildMedicalHistoryTab(context),
+        ),
+      ],
     );
   }
 
@@ -1060,34 +1107,6 @@ class _DiagnosisEmptyState extends StatelessWidget {
           color: Color(0xFF667085),
           fontWeight: FontWeight.w600,
         ),
-      ),
-    );
-  }
-}
-
-class _PlaceholderTab extends StatelessWidget {
-  final IconData icon;
-  final String text;
-
-  const _PlaceholderTab({required this.icon, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 40, color: const Color(0xFF7C8A9A)),
-          const SizedBox(height: 10),
-          Text(
-            text,
-            style: const TextStyle(
-              fontSize: 16,
-              color: Color(0xFF7C8A9A),
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
       ),
     );
   }

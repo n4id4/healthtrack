@@ -1,4 +1,4 @@
-﻿using Application.DTOs;
+using Application.DTOs;
 using Application.DTOs.Models;
 using Application.SearchObjects;
 using Application.Services.Base;
@@ -132,8 +132,8 @@ namespace Application.Services.Patient
                 medication = new Medication
                 {
                     Name = normalizedTherapyName,
-                    Description = request.Instructions,
-                    Dosage = normalizedTherapyName,
+                    Description = NormalizeOptional(request.MedicationInfo),
+                    Dosage = NormalizeOptional(request.Dosage),
                     CreatedAt = DateTime.UtcNow,
                 };
 
@@ -145,7 +145,7 @@ namespace Application.Services.Patient
             {
                 PatientId = patientId,
                 MedicationId = medication.Id,
-                Dosage = normalizedTherapyName,
+                Dosage = NormalizeOptional(request.Dosage) ?? string.Empty,
                 DiseaseType = request.DiseaseType,
                 Frequency = string.IsNullOrWhiteSpace(request.Frequency)
                     ? "Po preporuci doktora"
@@ -153,7 +153,12 @@ namespace Application.Services.Patient
                 StartDate = request.StartDate ?? DateTime.UtcNow,
                 EndDate = request.EndDate,
                 IsActive = request.IsActive,
-                Instructions = request.Instructions,
+                Instructions = NormalizeOptional(request.Instructions),
+                MedicationInfo = NormalizeOptional(request.MedicationInfo),
+                ReminderTitle = NormalizeOptional(request.ReminderTitle),
+                ReminderMessage = NormalizeOptional(request.ReminderMessage),
+                ReminderTime = NormalizeReminderTime(request.ReminderTime),
+                ReminderEmailEnabled = request.ReminderEmailEnabled,
                 CreatedAt = DateTime.UtcNow,
             };
 
@@ -172,9 +177,15 @@ namespace Application.Services.Patient
                     TherapyName = t.Medication != null && !string.IsNullOrWhiteSpace(t.Medication.Name)
                         ? t.Medication.Name
                         : t.Dosage,
+                    Dosage = t.Medication != null && t.Dosage == t.Medication.Name ? null : t.Dosage,
                     Instructions = !string.IsNullOrWhiteSpace(t.Instructions)
                         ? t.Instructions
                         : t.Medication!.Description,
+                    MedicationInfo = t.MedicationInfo,
+                    ReminderTitle = t.ReminderTitle,
+                    ReminderMessage = t.ReminderMessage,
+                    ReminderTime = t.ReminderTime,
+                    ReminderEmailEnabled = t.ReminderEmailEnabled,
                     Frequency = t.Frequency,
                     DiseaseType = t.DiseaseType,
                     StartDate = t.StartDate,
@@ -198,9 +209,15 @@ namespace Application.Services.Patient
                     TherapyName = t.Medication != null && !string.IsNullOrWhiteSpace(t.Medication.Name)
                         ? t.Medication.Name
                         : t.Dosage,
+                    Dosage = t.Medication != null && t.Dosage == t.Medication.Name ? null : t.Dosage,
                     Instructions = !string.IsNullOrWhiteSpace(t.Instructions)
                         ? t.Instructions
                         : t.Medication!.Description,
+                    MedicationInfo = t.MedicationInfo,
+                    ReminderTitle = t.ReminderTitle,
+                    ReminderMessage = t.ReminderMessage,
+                    ReminderTime = t.ReminderTime,
+                    ReminderEmailEnabled = t.ReminderEmailEnabled,
                     Frequency = t.Frequency,
                     DiseaseType = t.DiseaseType,
                     StartDate = t.StartDate,
@@ -282,8 +299,8 @@ namespace Application.Services.Patient
                 medication = new Medication
                 {
                     Name = normalizedTherapyName,
-                    Description = request.Instructions,
-                    Dosage = normalizedTherapyName,
+                    Description = NormalizeOptional(request.MedicationInfo),
+                    Dosage = NormalizeOptional(request.Dosage),
                     CreatedAt = DateTime.UtcNow,
                 };
 
@@ -292,8 +309,13 @@ namespace Application.Services.Patient
             }
 
             therapy.MedicationId = medication.Id;
-            therapy.Dosage = normalizedTherapyName;
-            therapy.Instructions = request.Instructions;
+            therapy.Dosage = NormalizeOptional(request.Dosage) ?? string.Empty;
+            therapy.Instructions = NormalizeOptional(request.Instructions);
+            therapy.MedicationInfo = NormalizeOptional(request.MedicationInfo);
+            therapy.ReminderTitle = NormalizeOptional(request.ReminderTitle);
+            therapy.ReminderMessage = NormalizeOptional(request.ReminderMessage);
+            therapy.ReminderTime = NormalizeReminderTime(request.ReminderTime);
+            therapy.ReminderEmailEnabled = request.ReminderEmailEnabled;
             therapy.Frequency = string.IsNullOrWhiteSpace(request.Frequency)
                 ? therapy.Frequency
                 : request.Frequency.Trim();
@@ -302,10 +324,6 @@ namespace Application.Services.Patient
             therapy.EndDate = request.EndDate ?? therapy.EndDate;
             therapy.IsActive = request.IsActive;
             therapy.UpdatedAt = DateTime.UtcNow;
-            if (!string.IsNullOrWhiteSpace(request.Instructions))
-            {
-                medication.Description = request.Instructions;
-            }
 
             dbContext.SaveChanges();
 
@@ -313,15 +331,119 @@ namespace Application.Services.Patient
             {
                 Id = therapy.Id,
                 TherapyName = medication.Name,
+                Dosage = therapy.Dosage == medication.Name ? null : therapy.Dosage,
                 Instructions = !string.IsNullOrWhiteSpace(therapy.Instructions)
                     ? therapy.Instructions
                     : medication.Description,
+                MedicationInfo = therapy.MedicationInfo,
+                ReminderTitle = therapy.ReminderTitle,
+                ReminderMessage = therapy.ReminderMessage,
+                ReminderTime = therapy.ReminderTime,
+                ReminderEmailEnabled = therapy.ReminderEmailEnabled,
                 Frequency = therapy.Frequency,
                 DiseaseType = therapy.DiseaseType,
                 StartDate = therapy.StartDate,
                 EndDate = therapy.EndDate,
                 IsActive = therapy.IsActive,
             };
+        }
+
+        private static readonly string[] JournalCategories =
+            { "Supplements", "SelfImprovement", "Nutrition", "Gratitude" };
+
+        public List<JournalEntryModel> GetJournalEntries(string userId, DateTime date, bool isDoctor = false)
+        {
+            var dayStart = date.Date;
+            var dayEnd = dayStart.AddDays(1);
+
+            var entriesForUser = dbContext.HealthJournals.Where(j => isDoctor
+                ? j.DoctorId == userId
+                : j.PatientId == userId);
+
+            return entriesForUser
+                .Where(j => j.EntryDate >= dayStart && j.EntryDate < dayEnd)
+                .OrderBy(j => j.Id)
+                .Select(j => new JournalEntryModel
+                {
+                    Id = j.Id,
+                    Category = j.Category,
+                    Content = j.Content,
+                    EntryDate = j.EntryDate,
+                })
+                .ToList();
+        }
+
+        public JournalEntryModel AddJournalEntry(string userId, JournalEntryInsertRequest request, bool isDoctor = false)
+        {
+            var category = JournalCategories.FirstOrDefault(c =>
+                string.Equals(c, request.Category?.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (category == null)
+            {
+                throw new Exception("Unknown journal category.");
+            }
+
+            var content = request.Content?.Trim();
+            if (string.IsNullOrWhiteSpace(content))
+            {
+                throw new Exception("Journal entry content is required.");
+            }
+
+            var entry = new HealthJournal
+            {
+                PatientId = isDoctor ? null : userId,
+                DoctorId = isDoctor ? userId : null,
+                Category = category,
+                Content = content,
+                EntryDate = request.EntryDate ?? DateTime.Now,
+            };
+
+            dbContext.HealthJournals.Add(entry);
+            dbContext.SaveChanges();
+
+            return new JournalEntryModel
+            {
+                Id = entry.Id,
+                Category = entry.Category,
+                Content = entry.Content,
+                EntryDate = entry.EntryDate,
+            };
+        }
+
+        public void DeleteJournalEntry(string userId, int entryId, bool isDoctor = false)
+        {
+            var entry = dbContext.HealthJournals
+                .FirstOrDefault(j => j.Id == entryId && (isDoctor
+                    ? j.DoctorId == userId
+                    : j.PatientId == userId));
+
+            if (entry == null)
+            {
+                throw new Exception("Journal entry not found.");
+            }
+
+            dbContext.HealthJournals.Remove(entry);
+            dbContext.SaveChanges();
+        }
+
+        private static string? NormalizeOptional(string? value)
+        {
+            return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+
+        private static string? NormalizeReminderTime(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return null;
+            }
+
+            if (!TimeSpan.TryParseExact(value.Trim(), @"h\:mm", System.Globalization.CultureInfo.InvariantCulture, out var time) &&
+                !TimeSpan.TryParseExact(value.Trim(), @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out time))
+            {
+                throw new Exception("Reminder time must be in HH:mm format.");
+            }
+
+            return time.ToString(@"hh\:mm");
         }
 
         public void DeleteTherapy(string patientId, int therapyId)
@@ -493,6 +615,141 @@ namespace Application.Services.Patient
                 .ToList();
         }
 
+        public List<NotificationModel> GetPatientNotifications(string patientId, int take = 50)
+        {
+            var now = DateTime.UtcNow;
+            var upcomingAppointments = dbContext.Appointments
+                .Include(a => a.Doctor)
+                .Where(a => a.PatientId == patientId &&
+                    a.AppointmentDate >= now &&
+                    a.Status != "Cancelled" &&
+                    a.Status != "Otkazan")
+                .OrderBy(a => a.AppointmentDate)
+                .Take(20)
+                .ToList();
+
+            var activeTherapies = dbContext.Therapies
+                .Include(t => t.Medication)
+                .Where(t => t.PatientId == patientId && t.IsActive &&
+                    (t.EndDate == null || t.EndDate >= now))
+                .ToList();
+
+            var notifications = dbContext.Notifications
+                .Where(n => n.UserId == patientId && (n.Type == "Reminder" || n.Type == "Dismissed"))
+                .OrderByDescending(n => n.CreatedAt)
+                .Take(100)
+                .ToList();
+
+            foreach (var appointment in upcomingAppointments)
+            {
+                var doctorName = appointment.Doctor != null
+                    ? $"{appointment.Doctor.FirstName} {appointment.Doctor.LastName}".Trim()
+                    : "Doktor";
+                var title = "Podsjetnik da imate zakazan pregled";
+                var message = $"{doctorName} • {appointment.AppointmentDate:dd.MM. HH:mm}";
+
+                if (!notifications.Any(n => n.Title == title && n.Message == message))
+                {
+                    var notification = new Domain.Entities.Notification
+                    {
+                        UserId = patientId,
+                        Title = title,
+                        Message = message,
+                        Type = "Reminder",
+                        IsRead = false,
+                        CreatedAt = now,
+                    };
+                    dbContext.Notifications.Add(notification);
+                    notifications.Add(notification);
+                }
+            }
+
+            foreach (var therapy in activeTherapies)
+            {
+                var medicationName = therapy.Medication?.Name;
+                if (string.IsNullOrWhiteSpace(medicationName))
+                {
+                    medicationName = therapy.Dosage;
+                }
+
+                var title = string.IsNullOrWhiteSpace(therapy.ReminderTitle)
+                    ? "Podsjetnik za terapiju"
+                    : therapy.ReminderTitle.Trim();
+                var message = string.IsNullOrWhiteSpace(therapy.ReminderMessage)
+                    ? $"{medicationName} • {therapy.Frequency}"
+                    : therapy.ReminderMessage.Trim();
+                if (!string.IsNullOrWhiteSpace(therapy.ReminderTime))
+                {
+                    message = $"{message} • {therapy.ReminderTime}";
+                }
+
+                if (!notifications.Any(n => n.Title == title && n.Message == message))
+                {
+                    var notification = new Domain.Entities.Notification
+                    {
+                        UserId = patientId,
+                        Title = title,
+                        Message = message,
+                        Type = "Reminder",
+                        SendEmail = therapy.ReminderEmailEnabled,
+                        IsRead = false,
+                        CreatedAt = now,
+                    };
+                    dbContext.Notifications.Add(notification);
+                    notifications.Add(notification);
+                }
+            }
+
+            dbContext.SaveChanges();
+
+            return notifications
+                .Where(n => n.Type != "Dismissed")
+                .OrderByDescending(n => n.CreatedAt)
+                .Take(Math.Clamp(take, 1, 100))
+                .Select(n => new NotificationModel
+                {
+                    Id = n.Id,
+                    UserId = n.UserId,
+                    Title = n.Title,
+                    Message = n.Message,
+                    Type = n.Type,
+                    IsRead = n.IsRead,
+                    SendEmail = n.SendEmail,
+                    CreatedAt = n.CreatedAt,
+                    ReadAt = n.ReadAt,
+                })
+                .ToList();
+        }
+
+        public void MarkPatientNotificationAsRead(string patientId, int notificationId)
+        {
+            var notification = dbContext.Notifications
+                .FirstOrDefault(n => n.Id == notificationId && n.UserId == patientId);
+
+            if (notification == null)
+            {
+                throw new Exception("Notification not found.");
+            }
+
+            notification.IsRead = true;
+            notification.ReadAt = DateTime.UtcNow;
+            dbContext.SaveChanges();
+        }
+        public void DeletePatientNotification(string patientId, int notificationId)
+        {
+            var notification = dbContext.Notifications
+                .FirstOrDefault(n => n.Id == notificationId && n.UserId == patientId);
+
+            if (notification == null)
+            {
+                throw new Exception("Notification not found.");
+            }
+
+            notification.Type = "Dismissed";
+            notification.IsRead = true;
+            notification.ReadAt = DateTime.UtcNow;
+            dbContext.SaveChanges();
+        }
         public void MarkDoctorNotificationAsRead(string doctorId, int notificationId)
         {
             var notification = dbContext.Notifications

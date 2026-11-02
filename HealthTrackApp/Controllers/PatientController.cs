@@ -1,4 +1,4 @@
-﻿using Application.DTOs;
+using Application.DTOs;
 using Application.DTOs.Models;
 using Application.SearchObjects;
 using Application.Services.Base;
@@ -210,6 +210,45 @@ namespace API.Controllers
             return Ok(new { success = true });
         }
 
+        [HttpGet("me/patient-notifications")]
+        [Authorize(Roles = "Patient")]
+        public IActionResult GetMyPatientNotifications([FromQuery] int take = 50)
+        {
+            var patientId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(patientId))
+            {
+                return Unauthorized(new { message = "Pacijent nije autentifikovan" });
+            }
+
+            return Ok(_patientService.GetPatientNotifications(patientId, take));
+        }
+
+        [HttpPatch("me/patient-notifications/{notificationId}/read")]
+        [Authorize(Roles = "Patient")]
+        public IActionResult MarkMyPatientNotificationAsRead(int notificationId)
+        {
+            var patientId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(patientId))
+            {
+                return Unauthorized(new { message = "Pacijent nije autentifikovan" });
+            }
+
+            _patientService.MarkPatientNotificationAsRead(patientId, notificationId);
+            return Ok(new { success = true });
+        }
+        [HttpDelete("me/patient-notifications/{notificationId}")]
+        [Authorize(Roles = "Patient")]
+        public IActionResult DeleteMyPatientNotification(int notificationId)
+        {
+            var patientId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(patientId))
+            {
+                return Unauthorized(new { message = "Pacijent nije autentifikovan" });
+            }
+
+            _patientService.DeletePatientNotification(patientId, notificationId);
+            return Ok(new { success = true });
+        }
         [HttpGet("me/parameters/latest")]
         [Authorize(Roles = "Patient")]
         public IActionResult GetMyLatestParameterReadings()
@@ -322,6 +361,55 @@ namespace API.Controllers
 
             var result = _patientService.GetMyTherapies(patientId);
             return Ok(result);
+        }
+
+        [HttpGet("me/journal")]
+        [Authorize(Roles = "Patient,Doctor")]
+        public IActionResult GetMyJournal([FromQuery] DateTime? date)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return Unauthorized(new { message = "Korisnik nije autentifikovan" });
+            }
+
+            return Ok(_patientService.GetJournalEntries(
+                userId,
+                date ?? DateTime.Now,
+                User.IsInRole("Doctor")));
+        }
+
+        [HttpPost("me/journal")]
+        [Authorize(Roles = "Patient,Doctor")]
+        public IActionResult AddMyJournalEntry([FromBody] JournalEntryInsertRequest request)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return Unauthorized(new { message = "Korisnik nije autentifikovan" });
+            }
+
+            return Ok(_patientService.AddJournalEntry(
+                userId,
+                request,
+                User.IsInRole("Doctor")));
+        }
+
+        [HttpDelete("me/journal/{entryId}")]
+        [Authorize(Roles = "Patient,Doctor")]
+        public IActionResult DeleteMyJournalEntry(int entryId)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return Unauthorized(new { message = "Korisnik nije autentifikovan" });
+            }
+
+            _patientService.DeleteJournalEntry(
+                userId,
+                entryId,
+                User.IsInRole("Doctor"));
+            return Ok(new { success = true });
         }
 
         [HttpPost("me/therapies/{therapyId}/taken")]

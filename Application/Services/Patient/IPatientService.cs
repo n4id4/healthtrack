@@ -1,4 +1,4 @@
-﻿using Application.DTOs;
+using Application.DTOs;
 using Application.DTOs.Models;
 using Application.SearchObjects;
 using Application.Services.Base;
@@ -20,5 +20,23 @@ namespace Application.Services.Patient
         void AddAppointment(string patientId, string doctorId, AppointmentInsertRequest request);
         List<DateTime> GetAvailableAppointmentSlots(string patientId, string doctorId, DateTime date);
         List<AppointmentModel> GetDoctorAppointments(string doctorId, DateTime from, DateTime to);
+        List<DoctorLookupModel> GetDoctorsForAppointments();
+        List<DateTime> GetAvailableAppointmentSlotsForDoctor(string doctorId, DateTime date);
+        void CancelDoctorAppointment(string doctorId, int appointmentId);
+        List<NotificationModel> GetDoctorNotifications(string doctorId, int take = 10);
+        void MarkDoctorNotificationAsRead(string doctorId, int notificationId);
+        List<NotificationModel> GetPatientNotifications(string patientId, int take = 50);
+        void MarkPatientNotificationAsRead(string patientId, int notificationId);
+        void DeletePatientNotification(string patientId, int notificationId);
+        List<PatientParameterReadingModel> GetLatestParameterReadings(string patientId);
+        List<PatientParameterReadingModel> GetParameterReadings(string patientId, string parameterKey, int days);
+        void AddParameterReading(string patientId, string parameterKey, ParameterReadingInsertRequest request);
+        TherapyModel UpdateTherapy(string patientId, int therapyId, TherapyUpdateRequest request);
+        void DeleteTherapy(string patientId, int therapyId);
+        List<PatientTherapyModel> GetMyTherapies(string patientId);
+        void MarkTherapyTaken(string patientId, int therapyId, TherapyTakenRequest request);
+        List<JournalEntryModel> GetJournalEntries(string userId, DateTime date, bool isDoctor = false);
+        JournalEntryModel AddJournalEntry(string userId, JournalEntryInsertRequest request, bool isDoctor = false);
+        void DeleteJournalEntry(string userId, int entryId, bool isDoctor = false);
     }
 }

@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../models/notification_model.dart';
 import '../../services/patient_service.dart';
 import '../../utils/app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets/doctor_navbar.dart';
+import '../../widgets/doctor_bottom_navbar.dart';
 
 class DoctorNotificationsScreen extends StatefulWidget {
   final bool showAll;
@@ -26,6 +28,7 @@ class _DoctorNotificationsScreenState extends State<DoctorNotificationsScreen> {
   final PatientService _patientService = PatientService();
   List<_DoctorNotificationItem> _notifications = const [];
   bool _isLoading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -34,8 +37,13 @@ class _DoctorNotificationsScreenState extends State<DoctorNotificationsScreen> {
   }
 
   Future<void> _loadNotifications() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
     try {
-      final notificationsLoader = widget.notificationsLoader ??
+      final notificationsLoader =
+          widget.notificationsLoader ??
           () => _patientService.getDoctorNotifications(take: 10);
       final notifications = await notificationsLoader();
 
@@ -58,11 +66,11 @@ class _DoctorNotificationsScreenState extends State<DoctorNotificationsScreen> {
         _notifications = mapped;
         _isLoading = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
 
       setState(() {
-        _notifications = const [];
+        _errorMessage = e.toString().replaceAll('Exception: ', '');
         _isLoading = false;
       });
     }
@@ -70,7 +78,9 @@ class _DoctorNotificationsScreenState extends State<DoctorNotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final visibleNotifications = widget.showAll
+    final isMobileLayout = MediaQuery.of(context).size.width < 900;
+    final showAllNotifications = widget.showAll || isMobileLayout;
+    final visibleNotifications = showAllNotifications
         ? _notifications
         : _notifications.take(3).toList();
 
@@ -91,6 +101,22 @@ class _DoctorNotificationsScreenState extends State<DoctorNotificationsScreen> {
                   child: CircularProgressIndicator(),
                 ),
               )
+            : _errorMessage != null
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_errorMessage!, textAlign: TextAlign.center),
+                      TextButton(
+                        onPressed: _loadNotifications,
+                        child: const Text('Pokušaj ponovo'),
+                      ),
+                    ],
+                  ),
+                ),
+              )
             : Material(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(widget.compact ? 18 : 22),
@@ -101,15 +127,17 @@ class _DoctorNotificationsScreenState extends State<DoctorNotificationsScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Obavještenja',
-                        style: TextStyle(
-                          fontSize: widget.compact ? 18 : 24,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                      if (!isMobileLayout || widget.compact) ...[
+                        Text(
+                          'Obavještenja',
+                          style: TextStyle(
+                            fontSize: widget.compact ? 18 : 24,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
+                        const SizedBox(height: 16),
+                      ],
                       if (_notifications.isEmpty) ...[
                         const SizedBox(height: 12),
                         const Text(
@@ -132,7 +160,8 @@ class _DoctorNotificationsScreenState extends State<DoctorNotificationsScreen> {
                           ...read.map(_buildNotificationTile),
                         ],
                       ],
-                      if (!widget.showAll && _notifications.length > 3) ...[
+                      if (!showAllNotifications &&
+                          _notifications.length > 3) ...[
                         const SizedBox(height: 12),
                         SizedBox(
                           width: double.infinity,
@@ -178,7 +207,17 @@ class _DoctorNotificationsScreenState extends State<DoctorNotificationsScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const DoctorNavBar(currentPage: 'notifications'),
+      appBar: isMobileLayout
+          ? AppBar(
+              title: const Text('Obavještenja'),
+              centerTitle: true,
+              backgroundColor: AppColors.background,
+              elevation: 0,
+            )
+          : const DoctorNavBar(currentPage: 'notifications'),
+      bottomNavigationBar: isMobileLayout
+          ? const DoctorBottomNavBar(currentPage: 'alerts')
+          : null,
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Center(child: body),
@@ -192,7 +231,7 @@ class _DoctorNotificationsScreenState extends State<DoctorNotificationsScreen> {
         if (item.id != null) {
           try {
             await _patientService.markDoctorNotificationAsRead(item.id!);
-          } catch (_) {
+          } catch (e) {
             // ignore local marking errors so UI still responds
           }
         }

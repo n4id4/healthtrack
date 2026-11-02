@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../l10n/app_localizations.dart';
 import '../utils/app_routes.dart';
 
 class DoctorBottomNavBar extends StatelessWidget {
@@ -87,9 +86,7 @@ class DoctorBottomNavBar extends StatelessWidget {
         Navigator.pushReplacementNamed(context, AppRoutes.doctorAppointments);
         break;
       case 'reports':
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).comingSoon)),
-        );
+        Navigator.pushNamed(context, AppRoutes.doctorJournal);
         break;
       case 'alerts':
         Navigator.pushNamed(context, AppRoutes.doctorNotifications);

@@ -20,6 +20,7 @@ class AppRoutes {
   static const String doctorAppointments = '/doctor-appointments';
   static const String doctorNotifications = '/doctor-notifications';
   static const String doctorReports = '/doctor-reports';
+  static const String doctorJournal = '/doctor-journal';
   static const String doctorSettings = '/doctor-settings';
 
   // Patient routes

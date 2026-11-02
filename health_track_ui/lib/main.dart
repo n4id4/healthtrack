@@ -13,7 +13,10 @@ import 'screens/doctor/patient_details_screen.dart';
 import 'screens/doctor/patient_parameter_monitoring_screen.dart';
 import 'screens/doctor/doctor_settings_screen.dart';
 import 'screens/doctor/doctor_appointments_screen.dart';
+import 'screens/doctor/doctor_notifications_screen.dart';
+import 'screens/doctor/doctor_reports_screen.dart';
 import 'screens/patient/patient_home_screen.dart';
+import 'screens/patient/patient_journal_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'utils/app_theme.dart';
 import 'utils/app_routes.dart';
@@ -74,6 +77,11 @@ class MyApp extends StatelessWidget {
                   const AddPatientScreen(),
               AppRoutes.doctorAppointments: (context) =>
                   const DoctorAppointmentsScreen(),
+              AppRoutes.doctorNotifications: (context) =>
+                  const DoctorNotificationsScreen(),
+              AppRoutes.doctorReports: (context) => const DoctorReportsScreen(),
+              AppRoutes.doctorJournal: (context) =>
+                  const HealthJournalScreen(isDoctor: true),
               AppRoutes.doctorSettings: (context) =>
                   const DoctorSettingsScreen(),
               AppRoutes.patientHome: (context) => const PatientHomeScreen(),

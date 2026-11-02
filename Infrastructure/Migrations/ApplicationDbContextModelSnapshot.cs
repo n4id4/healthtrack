@@ -130,6 +130,9 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("DoctorId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<DateTime>("EntryDate")
                         .HasColumnType("datetime2");
 
@@ -137,10 +140,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("PatientId")
-                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DoctorId");
 
                     b.HasIndex("PatientId");
 
@@ -345,9 +349,24 @@ namespace Infrastructure.Migrations
                     b.Property<int>("MedicationId")
                         .HasColumnType("int");
 
+                    b.Property<string>("MedicationInfo")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("PatientId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("ReminderEmailEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ReminderMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ReminderTime")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ReminderTitle")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
@@ -694,11 +713,17 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.HealthJournal", b =>
                 {
+                    b.HasOne("Domain.Entities.Doctor", "Doctor")
+                        .WithMany("HealthJournals")
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Domain.Entities.Patient", "Patient")
                         .WithMany("HealthJournals")
                         .HasForeignKey("PatientId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Doctor");
 
                     b.Navigation("Patient");
                 });
@@ -855,6 +880,8 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.Doctor", b =>
                 {
                     b.Navigation("Appointments");
+
+                    b.Navigation("HealthJournals");
 
                     b.Navigation("Therapies");
                 });

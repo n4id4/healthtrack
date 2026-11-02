@@ -1,4 +1,4 @@
-﻿using Domain.Entities;
+using Domain.Entities;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -94,6 +94,12 @@ namespace Infrastructure.Data
                 .HasOne(hj => hj.Patient)
                 .WithMany(p => p.HealthJournals)
                 .HasForeignKey(hj => hj.PatientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<HealthJournal>()
+                .HasOne(hj => hj.Doctor)
+                .WithMany(d => d.HealthJournals)
+                .HasForeignKey(hj => hj.DoctorId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             // User -> Notification (One-to-Many)

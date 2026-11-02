@@ -8,46 +8,53 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:health_track_ui/l10n/app_localizations.dart';
 import 'package:health_track_ui/models/notification_model.dart';
 import 'package:health_track_ui/screens/doctor/doctor_notifications_screen.dart';
+import 'package:health_track_ui/widgets/doctor_bottom_navbar.dart';
 
 void main() {
-  testWidgets('Doctor notifications screen shows reminders and overview button',
-      (WidgetTester tester) async {
-    final notifications = [
-      NotificationModel(
-        id: 1,
-        userId: 'doctor-1',
-        title: 'Podsetnik da imate termin',
-        message: 'Ana Anić • 21.08. 09:00',
-        type: 'Reminder',
-        isRead: false,
-        sendEmail: true,
-        createdAt: DateTime.now(),
-      ),
-      NotificationModel(
-        id: 2,
-        userId: 'doctor-1',
-        title: 'Podsetnik da imate termin',
-        message: 'Marko Marković • 22.08. 11:30',
-        type: 'Reminder',
-        isRead: true,
-        sendEmail: true,
-        createdAt: DateTime.now().subtract(const Duration(hours: 2)),
-      ),
-    ];
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: DoctorNotificationsScreen(
-          notificationsLoader: () async => notifications,
+  testWidgets(
+    'Doctor mobile notifications screen shows reminders and navigation',
+    (WidgetTester tester) async {
+      final notifications = [
+        NotificationModel(
+          id: 1,
+          userId: 'doctor-1',
+          title: 'Podsetnik da imate termin',
+          message: 'Ana Anić • 21.08. 09:00',
+          type: 'Reminder',
+          isRead: false,
+          sendEmail: true,
+          createdAt: DateTime.now(),
         ),
-      ),
-    );
-    await tester.pump();
+        NotificationModel(
+          id: 2,
+          userId: 'doctor-1',
+          title: 'Podsetnik da imate termin',
+          message: 'Marko Marković • 22.08. 11:30',
+          type: 'Reminder',
+          isRead: true,
+          sendEmail: true,
+          createdAt: DateTime.now().subtract(const Duration(hours: 2)),
+        ),
+      ];
 
-    expect(find.text('Obavještenja'), findsOneWidget);
-    expect(find.text('Pogledaj sve'), findsOneWidget);
-    expect(find.textContaining('Podsetnik da imate termin'), findsWidgets);
-  });
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('bs'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: DoctorNotificationsScreen(
+            notificationsLoader: () async => notifications,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Obavještenja'), findsOneWidget);
+      expect(find.byType(DoctorBottomNavBar), findsOneWidget);
+      expect(find.textContaining('Podsetnik da imate termin'), findsWidgets);
+    },
+  );
 }

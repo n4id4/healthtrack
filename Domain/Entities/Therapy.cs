@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -18,6 +18,11 @@ namespace Domain.Entities
         public DateTime? EndDate { get; set; }
         public bool IsActive { get; set; } = true;
         public string? Instructions { get; set; }
+        public string? MedicationInfo { get; set; }
+        public string? ReminderTitle { get; set; }
+        public string? ReminderMessage { get; set; }
+        public string? ReminderTime { get; set; } // "HH:mm"
+        public bool ReminderEmailEnabled { get; set; }
         public string? DoctorId { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }

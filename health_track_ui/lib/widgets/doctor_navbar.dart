@@ -126,12 +126,7 @@ class DoctorNavBar extends StatelessWidget implements PreferredSizeWidget {
           icon: const Icon(Icons.notifications_outlined),
           color: AppColors.textSecondary,
           onPressed: () {
-            showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              backgroundColor: Colors.transparent,
-              builder: (_) => const DoctorNotificationsScreen(compact: true),
-            );
+            _showNotificationsDialog(context);
           },
         ),
         const SizedBox(width: 8),
@@ -170,12 +165,7 @@ class DoctorNavBar extends StatelessWidget implements PreferredSizeWidget {
           icon: const Icon(Icons.notifications_outlined),
           color: AppColors.textSecondary,
           onPressed: () {
-            showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              backgroundColor: Colors.transparent,
-              builder: (_) => const DoctorNotificationsScreen(compact: true),
-            );
+            _showNotificationsDialog(context);
           },
         ),
         PopupMenuButton<String>(
@@ -328,4 +318,19 @@ class _NavItem extends StatelessWidget {
       ),
     );
   }
+}
+
+
+void _showNotificationsDialog(BuildContext context) {
+  showDialog<void>(
+    context: context,
+    builder: (_) => const Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      child: SingleChildScrollView(
+        child: DoctorNotificationsScreen(compact: true),
+      ),
+    ),
+  );
 }
