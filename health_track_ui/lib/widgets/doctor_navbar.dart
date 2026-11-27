@@ -1,3 +1,4 @@
+import 'doctor_notification_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../utils/app_theme.dart';
@@ -123,7 +124,9 @@ class DoctorNavBar extends StatelessWidget implements PreferredSizeWidget {
         const LanguageSwitcher(),
         const SizedBox(width: 8),
         IconButton(
-          icon: const Icon(Icons.notifications_outlined),
+          icon: const DoctorNotificationBadge(
+            child: Icon(Icons.notifications_outlined),
+          ),
           color: AppColors.textSecondary,
           onPressed: () {
             _showNotificationsDialog(context);
@@ -162,7 +165,9 @@ class DoctorNavBar extends StatelessWidget implements PreferredSizeWidget {
         const SizedBox(width: 4),
         const LanguageSwitcher(),
         IconButton(
-          icon: const Icon(Icons.notifications_outlined),
+          icon: const DoctorNotificationBadge(
+            child: Icon(Icons.notifications_outlined),
+          ),
           color: AppColors.textSecondary,
           onPressed: () {
             _showNotificationsDialog(context);
@@ -319,7 +324,6 @@ class _NavItem extends StatelessWidget {
     );
   }
 }
-
 
 void _showNotificationsDialog(BuildContext context) {
   showDialog<void>(

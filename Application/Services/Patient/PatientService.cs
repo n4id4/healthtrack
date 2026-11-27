@@ -92,6 +92,21 @@ namespace Application.Services.Patient
             dbContext.SaveChanges();
         }
 
+        public void SetDiagnosisActive(string patientId, int diagnosisId, bool isActive)
+        {
+            var diagnosis = dbContext.Diagnoses
+                .FirstOrDefault(d => d.Id == diagnosisId && d.PatientId == patientId);
+
+            if (diagnosis == null)
+            {
+                throw new Exception("Diagnosis not found.");
+            }
+
+            diagnosis.IsActive = isActive;
+            diagnosis.ResolvedDate = isActive ? null : DateTime.UtcNow;
+            dbContext.SaveChanges();
+        }
+
         public List<DiagnosisModel> GetDiagnoses(string patientId)
         {
             return dbContext.Diagnoses
@@ -159,6 +174,7 @@ namespace Application.Services.Patient
                 ReminderMessage = NormalizeOptional(request.ReminderMessage),
                 ReminderTime = NormalizeReminderTime(request.ReminderTime),
                 ReminderEmailEnabled = request.ReminderEmailEnabled,
+                ReminderEnabled = !string.IsNullOrWhiteSpace(request.ReminderTime) || request.ReminderEmailEnabled,
                 CreatedAt = DateTime.UtcNow,
             };
 
@@ -186,6 +202,7 @@ namespace Application.Services.Patient
                     ReminderMessage = t.ReminderMessage,
                     ReminderTime = t.ReminderTime,
                     ReminderEmailEnabled = t.ReminderEmailEnabled,
+                    ReminderEnabled = t.ReminderEnabled,
                     Frequency = t.Frequency,
                     DiseaseType = t.DiseaseType,
                     StartDate = t.StartDate,
@@ -218,6 +235,7 @@ namespace Application.Services.Patient
                     ReminderMessage = t.ReminderMessage,
                     ReminderTime = t.ReminderTime,
                     ReminderEmailEnabled = t.ReminderEmailEnabled,
+                    ReminderEnabled = t.ReminderEnabled,
                     Frequency = t.Frequency,
                     DiseaseType = t.DiseaseType,
                     StartDate = t.StartDate,
@@ -312,10 +330,19 @@ namespace Application.Services.Patient
             therapy.Dosage = NormalizeOptional(request.Dosage) ?? string.Empty;
             therapy.Instructions = NormalizeOptional(request.Instructions);
             therapy.MedicationInfo = NormalizeOptional(request.MedicationInfo);
-            therapy.ReminderTitle = NormalizeOptional(request.ReminderTitle);
-            therapy.ReminderMessage = NormalizeOptional(request.ReminderMessage);
-            therapy.ReminderTime = NormalizeReminderTime(request.ReminderTime);
-            therapy.ReminderEmailEnabled = request.ReminderEmailEnabled;
+            var hasReminderInput =
+                !string.IsNullOrWhiteSpace(request.ReminderTitle) ||
+                !string.IsNullOrWhiteSpace(request.ReminderMessage) ||
+                !string.IsNullOrWhiteSpace(request.ReminderTime) ||
+                request.ReminderEmailEnabled;
+            if (hasReminderInput)
+            {
+                therapy.ReminderTitle = NormalizeOptional(request.ReminderTitle);
+                therapy.ReminderMessage = NormalizeOptional(request.ReminderMessage);
+                therapy.ReminderTime = NormalizeReminderTime(request.ReminderTime) ?? DefaultReminderTime;
+                therapy.ReminderEmailEnabled = request.ReminderEmailEnabled;
+                therapy.ReminderEnabled = true;
+            }
             therapy.Frequency = string.IsNullOrWhiteSpace(request.Frequency)
                 ? therapy.Frequency
                 : request.Frequency.Trim();
@@ -340,6 +367,7 @@ namespace Application.Services.Patient
                 ReminderMessage = therapy.ReminderMessage,
                 ReminderTime = therapy.ReminderTime,
                 ReminderEmailEnabled = therapy.ReminderEmailEnabled,
+                ReminderEnabled = therapy.ReminderEnabled,
                 Frequency = therapy.Frequency,
                 DiseaseType = therapy.DiseaseType,
                 StartDate = therapy.StartDate,
@@ -422,6 +450,35 @@ namespace Application.Services.Patient
             }
 
             dbContext.HealthJournals.Remove(entry);
+            dbContext.SaveChanges();
+        }
+
+        public const string DefaultReminderTime = "08:00";
+
+        public void UpdateMyTherapyReminder(string patientId, int therapyId, TherapyReminderRequest request)
+        {
+            var therapy = dbContext.Therapies
+                .FirstOrDefault(t => t.Id == therapyId && t.PatientId == patientId);
+
+            if (therapy == null)
+            {
+                throw new Exception("Therapy not found.");
+            }
+
+            var time = NormalizeReminderTime(request.Time) ?? DefaultReminderTime;
+
+            therapy.ReminderEnabled = request.Enabled;
+            therapy.ReminderTitle = NormalizeOptional(request.Title);
+            therapy.ReminderMessage = NormalizeOptional(request.Message);
+            therapy.ReminderTime = time;
+            therapy.ReminderEmailEnabled = request.EmailEnabled;
+            therapy.UpdatedAt = DateTime.UtcNow;
+
+            // Ako je vrijeme za danas već prošlo, podsjetnik počinje sutra.
+            var now = DateTime.Now;
+            therapy.ReminderLastSentDate =
+                TimeSpan.Parse(time) <= now.TimeOfDay ? now.Date : null;
+
             dbContext.SaveChanges();
         }
 
@@ -546,6 +603,46 @@ namespace Application.Services.Patient
             dbContext.SaveChanges();
         }
 
+        public void CancelMyAppointment(string patientId, int appointmentId)
+        {
+            var appointment = dbContext.Appointments
+                .Include(a => a.Patient)
+                .FirstOrDefault(a => a.Id == appointmentId && a.PatientId == patientId);
+
+            if (appointment == null)
+            {
+                throw new Exception("Termin nije pronađen.");
+            }
+
+            if (appointment.Status == "Cancelled" || appointment.Status == "Otkazan")
+            {
+                return;
+            }
+
+            appointment.Status = "Otkazan";
+            appointment.UpdatedAt = DateTime.UtcNow;
+
+            if (!string.IsNullOrWhiteSpace(appointment.DoctorId))
+            {
+                var patientName = appointment.Patient != null
+                    ? $"{appointment.Patient.FirstName} {appointment.Patient.LastName}".Trim()
+                    : "Pacijent";
+
+                dbContext.Notifications.Add(new Domain.Entities.Notification
+                {
+                    UserId = appointment.DoctorId,
+                    Title = "Pacijent je otkazao termin",
+                    Message = $"{patientName} • {appointment.AppointmentDate.ToLocalTime():dd.MM. HH:mm}",
+                    Type = "Reminder",
+                    SendEmail = false,
+                    IsRead = false,
+                    CreatedAt = DateTime.UtcNow,
+                });
+            }
+
+            dbContext.SaveChanges();
+        }
+
         public List<NotificationModel> GetDoctorNotifications(string doctorId, int take = 10)
         {
             var now = DateTime.UtcNow;
@@ -628,12 +725,6 @@ namespace Application.Services.Patient
                 .Take(20)
                 .ToList();
 
-            var activeTherapies = dbContext.Therapies
-                .Include(t => t.Medication)
-                .Where(t => t.PatientId == patientId && t.IsActive &&
-                    (t.EndDate == null || t.EndDate >= now))
-                .ToList();
-
             var notifications = dbContext.Notifications
                 .Where(n => n.UserId == patientId && (n.Type == "Reminder" || n.Type == "Dismissed"))
                 .OrderByDescending(n => n.CreatedAt)
@@ -656,42 +747,6 @@ namespace Application.Services.Patient
                         Title = title,
                         Message = message,
                         Type = "Reminder",
-                        IsRead = false,
-                        CreatedAt = now,
-                    };
-                    dbContext.Notifications.Add(notification);
-                    notifications.Add(notification);
-                }
-            }
-
-            foreach (var therapy in activeTherapies)
-            {
-                var medicationName = therapy.Medication?.Name;
-                if (string.IsNullOrWhiteSpace(medicationName))
-                {
-                    medicationName = therapy.Dosage;
-                }
-
-                var title = string.IsNullOrWhiteSpace(therapy.ReminderTitle)
-                    ? "Podsjetnik za terapiju"
-                    : therapy.ReminderTitle.Trim();
-                var message = string.IsNullOrWhiteSpace(therapy.ReminderMessage)
-                    ? $"{medicationName} • {therapy.Frequency}"
-                    : therapy.ReminderMessage.Trim();
-                if (!string.IsNullOrWhiteSpace(therapy.ReminderTime))
-                {
-                    message = $"{message} • {therapy.ReminderTime}";
-                }
-
-                if (!notifications.Any(n => n.Title == title && n.Message == message))
-                {
-                    var notification = new Domain.Entities.Notification
-                    {
-                        UserId = patientId,
-                        Title = title,
-                        Message = message,
-                        Type = "Reminder",
-                        SendEmail = therapy.ReminderEmailEnabled,
                         IsRead = false,
                         CreatedAt = now,
                     };
@@ -789,6 +844,14 @@ namespace Application.Services.Patient
                         RecordedAt = DateTime.SpecifyKind(x.RecordedAt, DateTimeKind.Utc),
                     });
 
+            // HRV se uvijek racuna iz zapisa otkucaja srca, nikad se ne koristi unesena vrijednost.
+            latestByKey.Remove(HrvKey);
+            var computedHrv = ComputeHrvSeries(GetHeartRateSeries(patientId)).LastOrDefault();
+            if (computedHrv != null)
+            {
+                latestByKey[HrvKey] = computedHrv;
+            }
+
             var orderedKeys = new[]
             {
                 "blood_pressure_systolic",
@@ -820,6 +883,13 @@ namespace Application.Services.Patient
             var start = applyDateFilter
                 ? DateTime.UtcNow.Date.AddDays(-(days - 1))
                 : DateTime.MinValue;
+
+            if (keys.Contains(HrvKey))
+            {
+                return ComputeHrvSeries(GetHeartRateSeries(patientId))
+                    .Where(x => !applyDateFilter || x.RecordedAt >= start)
+                    .ToList();
+            }
 
             return dbContext.PatientParameters
                 .Include(pp => pp.Parameter)
@@ -855,6 +925,11 @@ namespace Application.Services.Patient
             var normalizedKey = (parameterKey ?? string.Empty).Trim().ToLowerInvariant();
             var recordedAt = request.RecordedAt?.ToUniversalTime() ?? DateTime.UtcNow;
 
+            if (normalizedKey == HrvKey)
+            {
+                throw new Exception("Heart rate variability is calculated from heart rate readings and cannot be entered.");
+            }
+
             if (normalizedKey == "blood_pressure")
             {
                 if (!request.SecondaryValue.HasValue)
@@ -885,6 +960,51 @@ namespace Application.Services.Patient
             }
 
             AddSingleParameterReading(patientId, normalizedKey, request.Value, recordedAt);
+        }
+
+        private const string HrvKey = "heart_rate_variability";
+        private const int HrvWindowSize = 5;
+
+        private List<(DateTime RecordedAt, decimal Value)> GetHeartRateSeries(string patientId)
+        {
+            return dbContext.PatientParameters
+                .Include(pp => pp.Parameter)
+                .Where(pp => pp.PatientId == patientId && pp.Parameter != null)
+                .AsEnumerable()
+                .Where(pp => ResolveParameterKey(pp.Parameter!.ParameterName) == "heart_rate" && pp.Value > 0)
+                .OrderBy(pp => pp.RecordedAt)
+                .Select(pp => (pp.RecordedAt, pp.Value))
+                .ToList();
+        }
+
+        // Procjena HRV-a (RMSSD u ms): otkucaji u minuti se pretvaraju u RR interval (60000 / bpm),
+        // a za svaki zapis se racuna korijen srednjeg kvadrata razlika uzastopnih intervala
+        // unutar posljednjih HrvWindowSize zapisa.
+        private static List<PatientParameterReadingModel> ComputeHrvSeries(
+            List<(DateTime RecordedAt, decimal Value)> heartRates)
+        {
+            var result = new List<PatientParameterReadingModel>();
+            for (var i = 1; i < heartRates.Count; i++)
+            {
+                var from = Math.Max(0, i - HrvWindowSize + 1);
+                double sumSquares = 0;
+                var count = 0;
+                for (var j = from + 1; j <= i; j++)
+                {
+                    var diff = (60000.0 / (double)heartRates[j].Value) - (60000.0 / (double)heartRates[j - 1].Value);
+                    sumSquares += diff * diff;
+                    count++;
+                }
+
+                result.Add(new PatientParameterReadingModel
+                {
+                    ParameterKey = HrvKey,
+                    Value = Math.Round((decimal)Math.Sqrt(sumSquares / count), 1),
+                    RecordedAt = DateTime.SpecifyKind(heartRates[i].RecordedAt, DateTimeKind.Utc),
+                });
+            }
+
+            return result;
         }
 
         private static HashSet<string> ResolveRequestedKeys(string parameterKey)

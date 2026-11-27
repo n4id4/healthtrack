@@ -97,6 +97,38 @@ class AppLocalizationsBs extends AppLocalizations {
   String get enterPassword => 'Unesite lozinku';
 
   @override
+  String get forgotPassword => 'Zaboravili ste lozinku?';
+
+  @override
+  String get passwordResetTitle => 'Resetovanje lozinke';
+
+  @override
+  String get passwordResetCodeSent =>
+      'Ako račun postoji, kod je poslan na email adresu.';
+
+  @override
+  String get passwordResetInputInvalid =>
+      'Unesite važeći kod, lozinku od najmanje 6 znakova i ispravnu potvrdu.';
+
+  @override
+  String get passwordResetSuccess => 'Lozinka je uspješno promijenjena.';
+
+  @override
+  String get emailVerificationCode => 'Kod iz emaila';
+
+  @override
+  String get newPassword => 'Nova lozinka';
+
+  @override
+  String get resetPassword => 'Promijeni lozinku';
+
+  @override
+  String get sendResetCode => 'Pošalji kod';
+
+  @override
+  String get resendCode => 'Pošalji kod ponovo';
+
+  @override
   String get patient => 'Pacijent';
 
   @override
@@ -225,7 +257,7 @@ class AppLocalizationsBs extends AppLocalizations {
   @override
   String get changeLanguage => 'Promijeni jezik';
 
-   @override
+  @override
   String get home => 'Početna';
 
   @override
@@ -240,7 +272,7 @@ class AppLocalizationsBs extends AppLocalizations {
   @override
   String get retry => "Ponovo pokušaj";
 
-  @override 
+  @override
   String get noPatients => "Bez pacijenata";
 
   @override
@@ -294,7 +326,8 @@ class AppLocalizationsBs extends AppLocalizations {
   @override
   String get active => 'Aktivan';
 
-  @override  String get activate => 'Aktiviraj';
+  @override
+  String get activate => 'Aktiviraj';
 
   @override
   String get deactivate => 'Deaktiviraj';
@@ -306,10 +339,12 @@ class AppLocalizationsBs extends AppLocalizations {
   String get cancel => 'Otkaži';
 
   @override
-  String get areYouSureDeactivate => 'Da li ste sigurni da želite deaktivirati pacijenta';
+  String get areYouSureDeactivate =>
+      'Da li ste sigurni da želite deaktivirati pacijenta';
 
   @override
-  String get areYouSureActivate => 'Da li ste sigurni da želite aktivirati pacijenta';
+  String get areYouSureActivate =>
+      'Da li ste sigurni da želite aktivirati pacijenta';
 
   @override
   String get patientDeactivatedSuccessfully => 'Pacijent uspješno deaktiviran';
@@ -317,7 +352,8 @@ class AppLocalizationsBs extends AppLocalizations {
   @override
   String get patientActivatedSuccessfully => 'Pacijent uspješno aktiviran';
 
-  @override  String get save => 'Sačuvaj';
+  @override
+  String get save => 'Sačuvaj';
 
   @override
   String get selectBloodType => 'Izaberite krvnu grupu';

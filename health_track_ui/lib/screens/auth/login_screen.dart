@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/language_switcher.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/app_routes.dart';
+import 'forgot_password_dialog.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -30,7 +31,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _handleLogin() async {
     if (_formKey.currentState!.validate()) {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      
+
       final success = await authProvider.login(
         _emailController.text.trim(),
         _passwordController.text,
@@ -65,14 +66,9 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    
+
     return Scaffold(
-      appBar: AppBar(
-        actions: const [
-          LanguageSwitcher(),
-          SizedBox(width: 8),
-        ],
-      ),
+      appBar: AppBar(actions: const [LanguageSwitcher(), SizedBox(width: 8)]),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -94,9 +90,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 16),
                     Text(
                       l10n.appTitle,
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
@@ -160,11 +155,24 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 24),
 
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => const ForgotPasswordDialog(),
+                        ),
+                        child: Text(l10n.forgotPassword),
+                      ),
+                    ),
+
                     // Login button
                     Consumer<AuthProvider>(
                       builder: (context, authProvider, child) {
                         return ElevatedButton(
-                          onPressed: authProvider.isLoading ? null : _handleLogin,
+                          onPressed: authProvider.isLoading
+                              ? null
+                              : _handleLogin,
                           style: ElevatedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(

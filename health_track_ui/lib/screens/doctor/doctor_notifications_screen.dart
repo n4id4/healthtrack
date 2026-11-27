@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../models/notification_model.dart';
@@ -6,6 +8,7 @@ import '../../utils/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/doctor_navbar.dart';
 import '../../widgets/doctor_bottom_navbar.dart';
+import '../../widgets/doctor_notification_badge.dart';
 
 class DoctorNotificationsScreen extends StatefulWidget {
   final bool showAll;
@@ -29,11 +32,54 @@ class _DoctorNotificationsScreenState extends State<DoctorNotificationsScreen> {
   List<_DoctorNotificationItem> _notifications = const [];
   bool _isLoading = true;
   String? _errorMessage;
+  Timer? _refreshTimer;
 
   @override
   void initState() {
     super.initState();
     _loadNotifications();
+    _refreshTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _refreshSilently(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refreshSilently() async {
+    try {
+      final loader =
+          widget.notificationsLoader ??
+          () => _patientService.getDoctorNotifications(take: 10);
+      final notifications = await loader();
+      if (!mounted) return;
+      setState(() {
+        _notifications = notifications.map(_toItem).toList();
+      });
+      _syncUnreadCount();
+    } catch (_) {
+      // Sljedeći ciklus pokušava ponovo.
+    }
+  }
+
+  _DoctorNotificationItem _toItem(NotificationModel notification) =>
+      _DoctorNotificationItem(
+        kind: _NotificationKind.calendar,
+        title: notification.title,
+        description: notification.message,
+        date: notification.createdAt,
+        isRead: notification.isRead,
+        id: notification.id,
+      );
+
+  void _syncUnreadCount() {
+    doctorUnreadNotificationCount.value = _notifications
+        .where((item) => !item.isRead)
+        .length;
   }
 
   Future<void> _loadNotifications() async {
@@ -66,6 +112,7 @@ class _DoctorNotificationsScreenState extends State<DoctorNotificationsScreen> {
         _notifications = mapped;
         _isLoading = false;
       });
+      _syncUnreadCount();
     } catch (e) {
       if (!mounted) return;
 
@@ -239,6 +286,9 @@ class _DoctorNotificationsScreenState extends State<DoctorNotificationsScreen> {
         setState(() {
           item.isRead = true;
         });
+        if (doctorUnreadNotificationCount.value > 0) {
+          doctorUnreadNotificationCount.value--;
+        }
       },
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),

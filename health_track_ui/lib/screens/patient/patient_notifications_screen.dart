@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../models/notification_model.dart';
 import '../../services/patient_service.dart';
 
+/// Broj nepročitanih notifikacija za značku na navigaciji.
+final ValueNotifier<int> unreadNotificationCount = ValueNotifier<int>(0);
+
 class PatientNotificationsScreen extends StatefulWidget {
-  final VoidCallback? onLogout;
-  const PatientNotificationsScreen({super.key, this.onLogout});
+  const PatientNotificationsScreen({super.key});
 
   @override
   State<PatientNotificationsScreen> createState() =>
@@ -18,11 +22,32 @@ class _PatientNotificationsScreenState
   List<NotificationModel> _notifications = const [];
   bool _isLoading = true;
   String? _errorMessage;
+  Timer? _refreshTimer;
 
   @override
   void initState() {
     super.initState();
     _loadNotifications();
+    _refreshTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _refreshSilently(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refreshSilently() async {
+    try {
+      final notifications = await _patientService.getPatientNotifications();
+      if (!mounted) return;
+      setState(() => _notifications = notifications);
+    } catch (_) {
+      // Sljedeći ciklus pokušava ponovo.
+    }
   }
 
   Future<void> _loadNotifications() async {
@@ -119,6 +144,10 @@ class _PatientNotificationsScreenState
   Widget build(BuildContext context) {
     final unread = _notifications.where((item) => !item.isRead).toList();
     final read = _notifications.where((item) => item.isRead).toList();
+    final unreadTotal = unread.length;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unreadNotificationCount.value = unreadTotal;
+    });
 
     return RefreshIndicator(
       onRefresh: _loadNotifications,
@@ -141,16 +170,7 @@ class _PatientNotificationsScreenState
                   ),
                 ),
               ),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: IconButton(
-                    tooltip: 'Odjava',
-                    onPressed: widget.onLogout,
-                    icon: const Icon(Icons.logout, size: 20),
-                  ),
-                ),
-              ),
+              const Spacer(),
             ],
           ),
           const SizedBox(height: 14),

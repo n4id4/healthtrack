@@ -97,6 +97,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enterPassword => 'Enter password';
 
   @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get passwordResetTitle => 'Reset password';
+
+  @override
+  String get passwordResetCodeSent =>
+      'If the account exists, a reset code has been sent to its email address.';
+
+  @override
+  String get passwordResetInputInvalid =>
+      'Enter a valid code, a password of at least 6 characters, and a matching confirmation.';
+
+  @override
+  String get passwordResetSuccess => 'Password changed successfully.';
+
+  @override
+  String get emailVerificationCode => 'Email verification code';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get resetPassword => 'Change password';
+
+  @override
+  String get sendResetCode => 'Send code';
+
+  @override
+  String get resendCode => 'Resend code';
+
+  @override
   String get patient => 'Patient';
 
   @override
@@ -228,7 +260,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get home => 'Home';
 
-  
   @override
   String get reports => 'Reports';
 
@@ -246,7 +277,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nameAndSurname => 'Name and Surname';
-  
+
   @override
   String get status => 'Status';
 
@@ -256,7 +287,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get addNewPatient => 'Add New Patient';
 
- @override
+  @override
   String get details => 'Details';
 
   @override
@@ -308,13 +339,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancel => 'Cancel';
 
   @override
-  String get areYouSureDeactivate => 'Are you sure you want to deactivate patient';
+  String get areYouSureDeactivate =>
+      'Are you sure you want to deactivate patient';
 
   @override
   String get areYouSureActivate => 'Are you sure you want to activate patient';
 
   @override
-  String get patientDeactivatedSuccessfully => 'Patient successfully deactivated';
+  String get patientDeactivatedSuccessfully =>
+      'Patient successfully deactivated';
 
   @override
   String get patientActivatedSuccessfully => 'Patient successfully activated';

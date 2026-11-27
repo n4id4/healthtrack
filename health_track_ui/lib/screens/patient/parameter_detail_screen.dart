@@ -188,13 +188,19 @@ class _ParameterDetailScreenState extends State<ParameterDetailScreen> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: 4),
-              IconButton(
-                onPressed: _openAddReadingDialog,
-                icon: const Icon(Icons.edit, color: Color(0xFF2E7FEA), size: 20),
-                splashRadius: 20,
-                tooltip: 'Unesi novi zapis',
-              ),
+              if (widget.config.parameterKey != 'heart_rate_variability') ...[
+                const SizedBox(width: 4),
+                IconButton(
+                  onPressed: _openAddReadingDialog,
+                  icon: const Icon(
+                    Icons.edit,
+                    color: Color(0xFF2E7FEA),
+                    size: 20,
+                  ),
+                  splashRadius: 20,
+                  tooltip: 'Unesi novi zapis',
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 6),

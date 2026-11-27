@@ -47,10 +47,32 @@ class PatientService extends BaseApiService {
     );
   }
 
-  Future<void> addDiagnosis(String patientId, String diagnosisText) async {
+  Future<void> addDiagnosis(
+    String patientId,
+    String diagnosisText, {
+    String? description,
+    DateTime? diagnosedDate,
+    bool isActive = true,
+  }) async {
     await postVoid(
       '/Patient/$patientId/Diagnosis',
-      body: {'diagnosisName': diagnosisText},
+      body: {
+        'diagnosisName': diagnosisText,
+        'description': description,
+        'diagnosedDate': diagnosedDate?.toUtc().toIso8601String(),
+        'isActive': isActive,
+      },
+    );
+  }
+
+  Future<void> setDiagnosisActive(
+    String patientId,
+    int diagnosisId,
+    bool isActive,
+  ) async {
+    await patchVoid(
+      '/Patient/$patientId/Diagnosis/$diagnosisId/status',
+      body: {'isActive': isActive},
     );
   }
 
@@ -147,6 +169,26 @@ class PatientService extends BaseApiService {
     await delete('/Patient/me/journal/$entryId');
   }
 
+  Future<void> updateMyTherapyReminder(
+    int therapyId, {
+    required bool enabled,
+    String? title,
+    String? message,
+    String? time,
+    required bool emailEnabled,
+  }) async {
+    await putVoid(
+      '/Patient/me/therapies/$therapyId/reminder',
+      body: {
+        'enabled': enabled,
+        'title': title,
+        'message': message,
+        'time': time,
+        'emailEnabled': emailEnabled,
+      },
+    );
+  }
+
   Future<void> markMyTherapyTaken(int therapyId, bool isTaken) async {
     await postVoid(
       '/Patient/me/therapies/$therapyId/taken',
@@ -233,6 +275,10 @@ class PatientService extends BaseApiService {
 
   Future<void> cancelDoctorAppointment(int appointmentId) async {
     await delete('/Patient/appointments/doctor/$appointmentId');
+  }
+
+  Future<void> cancelMyAppointment(int appointmentId) async {
+    await delete('/Patient/appointments/$appointmentId');
   }
 
   Future<List<DoctorOptionModel>> getDoctorsForAppointments() async {

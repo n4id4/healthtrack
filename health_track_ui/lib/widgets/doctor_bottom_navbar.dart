@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../utils/app_routes.dart';
+import 'doctor_notification_badge.dart';
 
 class DoctorBottomNavBar extends StatelessWidget {
   final String currentPage;
@@ -57,13 +58,17 @@ class DoctorBottomNavBar extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: items.map((item) {
           final isActive = item.page == currentPage;
+          Widget icon = Icon(
+            isActive ? item.activeIcon : item.icon,
+            color: isActive ? activeColor : inactiveColor,
+            size: 24,
+          );
+          if (item.page == 'alerts') {
+            icon = DoctorNotificationBadge(child: icon);
+          }
           return IconButton(
             onPressed: () => _onTap(context, item.page),
-            icon: Icon(
-              isActive ? item.activeIcon : item.icon,
-              color: isActive ? activeColor : inactiveColor,
-              size: 24,
-            ),
+            icon: icon,
           );
         }).toList(),
       ),

@@ -33,6 +33,14 @@ namespace API.Controllers
             return Ok(result);
         }
 
+        [HttpPatch("{id}/Diagnosis/{diagnosisId}/status")]
+        [Authorize(Roles = "Doctor")]
+        public IActionResult SetDiagnosisStatus(string id, int diagnosisId, [FromBody] DiagnosisStatusRequest request)
+        {
+            _patientService.SetDiagnosisActive(id, diagnosisId, request.IsActive);
+            return Ok(new { success = true });
+        }
+
         [HttpGet("{id}/Appointment")]
         public IActionResult GetAppointments(string id)
         {
@@ -180,6 +188,27 @@ namespace API.Controllers
 
             _patientService.CancelDoctorAppointment(doctorId, appointmentId);
             return Ok(new { success = true });
+        }
+
+        [HttpDelete("appointments/{appointmentId}")]
+        [Authorize(Roles = "Patient")]
+        public IActionResult CancelMyAppointment(int appointmentId)
+        {
+            var patientId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(patientId))
+            {
+                return Unauthorized(new { message = "Pacijent nije autentifikovan" });
+            }
+
+            try
+            {
+                _patientService.CancelMyAppointment(patientId, appointmentId);
+                return Ok(new { success = true });
+            }
+            catch (Exception exception)
+            {
+                return BadRequest(new { message = exception.Message });
+            }
         }
 
         [HttpGet("me/notifications")]
@@ -409,6 +438,28 @@ namespace API.Controllers
                 userId,
                 entryId,
                 User.IsInRole("Doctor"));
+            return Ok(new { success = true });
+        }
+
+        [HttpPut("me/therapies/{therapyId}/reminder")]
+        [Authorize(Roles = "Patient")]
+        public IActionResult UpdateMyTherapyReminder(int therapyId, [FromBody] TherapyReminderRequest request)
+        {
+            var patientId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(patientId))
+            {
+                return Unauthorized(new { message = "Pacijent nije autentifikovan" });
+            }
+
+            try
+            {
+                _patientService.UpdateMyTherapyReminder(patientId, therapyId, request);
+            }
+            catch (Exception ex) when (ex.Message.Contains("format") || ex.Message.Contains("not found"))
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+
             return Ok(new { success = true });
         }
 

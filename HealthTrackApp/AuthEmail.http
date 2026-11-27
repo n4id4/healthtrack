@@ -1,0 +1,40 @@
+@baseUrl = http://localhost:5183/api/Auth
+@email = patient@example.com
+@password = ReplaceWithAValidPassword1
+@code = 12345678
+@accessToken = paste-a-development-access-token-here
+
+### Request a password reset code (same response for known/unknown accounts)
+POST {{baseUrl}}/forgot-password
+Content-Type: application/json
+
+{
+  "email": "{{email}}"
+}
+
+### Reset a forgotten password using the emailed code
+POST {{baseUrl}}/reset-password
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "code": "{{code}}",
+  "newPassword": "{{password}}"
+}
+
+### Request an email code to change the signed-in user's password
+POST {{baseUrl}}/change-password/request-code
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{}
+
+### Confirm password change using the emailed code
+POST {{baseUrl}}/change-password/confirm
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "code": "{{code}}",
+  "newPassword": "{{password}}"
+}

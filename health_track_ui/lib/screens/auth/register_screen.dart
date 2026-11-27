@@ -5,6 +5,7 @@ import '../../models/register_request.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/language_switcher.dart';
 import '../../utils/app_theme.dart';
+import '../../utils/app_routes.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -22,14 +23,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _lastNameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _addressController = TextEditingController();
-  
+
   // Patient specific
   final _emergencyContactController = TextEditingController();
-  
+
   // Doctor specific
   final _specializationController = TextEditingController();
   final _departmentController = TextEditingController();
-  
+
   DateTime? _selectedDate;
   String _selectedRole = 'Patient';
   String? _selectedGender;
@@ -37,7 +38,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
-  final List<String> _bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+  final List<String> _bloodTypes = [
+    'A+',
+    'A-',
+    'B+',
+    'B-',
+    'AB+',
+    'AB-',
+    'O+',
+    'O-',
+  ];
 
   @override
   void dispose() {
@@ -85,7 +95,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _handleRegister() async {
     final l10n = AppLocalizations.of(context);
-    
+
     if (_formKey.currentState!.validate()) {
       if (_selectedDate == null) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -98,45 +108,57 @@ class _RegisterScreenState extends State<RegisterScreen> {
       }
 
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      
+
       // Convert selected gender to API format
       String? genderForApi;
       if (_selectedGender != null) {
         genderForApi = _getGenderKey(_selectedGender!, l10n);
       }
-      
+
       final request = RegisterRequest(
         email: _emailController.text.trim(),
         password: _passwordController.text,
         firstName: _firstNameController.text.trim(),
         lastName: _lastNameController.text.trim(),
         dateOfBirth: _selectedDate!,
-        address: _addressController.text.trim().isEmpty ? null : _addressController.text.trim(),
-        phoneNumber: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
+        address: _addressController.text.trim().isEmpty
+            ? null
+            : _addressController.text.trim(),
+        phoneNumber: _phoneController.text.trim().isEmpty
+            ? null
+            : _phoneController.text.trim(),
         role: _selectedRole,
         gender: genderForApi,
-        emergencyContact: _emergencyContactController.text.trim().isEmpty 
-            ? null 
+        emergencyContact: _emergencyContactController.text.trim().isEmpty
+            ? null
             : _emergencyContactController.text.trim(),
         bloodType: _selectedBloodType,
-        specialization: _specializationController.text.trim().isEmpty 
-            ? null 
+        specialization: _specializationController.text.trim().isEmpty
+            ? null
             : _specializationController.text.trim(),
-        department: _departmentController.text.trim().isEmpty 
-            ? null 
+        department: _departmentController.text.trim().isEmpty
+            ? null
             : _departmentController.text.trim(),
       );
 
       final success = await authProvider.register(request);
 
       if (success && mounted) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(l10n.registerSuccess),
-            backgroundColor: AppColors.success,
-          ),
-        );
+        final user = authProvider.currentUser;
+        if (user == null) {
+          return;
+        }
+
+        final route = user.isDoctor
+            ? AppRoutes.doctorHome
+            : user.isPatient
+            ? AppRoutes.patientHome
+            : AppRoutes.login;
+
+        Navigator.of(context).pushNamedAndRemoveUntil(route, (_) => false);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.registerSuccess)));
       } else if (mounted && authProvider.errorMessage != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -151,14 +173,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.registrationTitle),
-        actions: const [
-          LanguageSwitcher(),
-          SizedBox(width: 8),
-        ],
+        actions: const [LanguageSwitcher(), SizedBox(width: 8)],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -184,7 +203,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         if (role == 'Patient') displayRole = l10n.patient;
                         if (role == 'Doctor') displayRole = l10n.doctor;
                         if (role == 'Admin') displayRole = l10n.admin;
-                        
+
                         return DropdownMenuItem(
                           value: role,
                           child: Text(displayRole),
@@ -302,7 +321,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           onPressed: () {
                             setState(() {
-                              _obscureConfirmPassword = !_obscureConfirmPassword;
+                              _obscureConfirmPassword =
+                                  !_obscureConfirmPassword;
                             });
                           },
                         ),
@@ -423,7 +443,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         controller: _specializationController,
                         decoration: InputDecoration(
                           labelText: l10n.specialization,
-                          prefixIcon: const Icon(Icons.medical_services_outlined),
+                          prefixIcon: const Icon(
+                            Icons.medical_services_outlined,
+                          ),
                           border: const OutlineInputBorder(),
                         ),
                       ),
@@ -446,7 +468,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Consumer<AuthProvider>(
                       builder: (context, authProvider, child) {
                         return ElevatedButton(
-                          onPressed: authProvider.isLoading ? null : _handleRegister,
+                          onPressed: authProvider.isLoading
+                              ? null
+                              : _handleRegister,
                           style: ElevatedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(

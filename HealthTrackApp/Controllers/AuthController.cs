@@ -1,13 +1,18 @@
 using Application.DTOs.Auth;
+using API.Services;
 using Domain.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
+using System.Globalization;
+using System.Net;
 
 namespace API.Controllers
 {
@@ -20,19 +25,27 @@ namespace API.Controllers
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _environment;
+        private readonly IEmailSender _emailSender;
+        private readonly ILogger<AuthController> _logger;
+        private const string PasswordResetTokenProvider = "HealthTrack";
+        private const string PasswordResetTokenName = "EmailPasswordReset";
 
         public AuthController(
             UserManager<User> userManager,
             SignInManager<User> signInManager,
             RoleManager<IdentityRole> roleManager,
             IConfiguration configuration,
-            IWebHostEnvironment environment)
+            IWebHostEnvironment environment,
+            IEmailSender emailSender,
+            ILogger<AuthController> logger)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _roleManager = roleManager;
             _configuration = configuration;
             _environment = environment;
+            _emailSender = emailSender;
+            _logger = logger;
         }
 
         [HttpPost("register")]
@@ -83,7 +96,17 @@ namespace API.Controllers
             var result = await _userManager.CreateAsync(user, model.Password);
 
             if (!result.Succeeded)
+            {
+                _logger.LogWarning(
+                    "Account creation failed. Identity errors: {Errors}",
+                    string.Join("; ", result.Errors.Select(error => error.Code)));
                 return BadRequest(new { Errors = result.Errors.Select(e => e.Description) });
+            }
+
+            _logger.LogInformation(
+                "Account {UserId} was successfully created with role {Role}.",
+                user.Id,
+                model.Role);
 
             // Osiguraj da uloga postoji
             if (!await _roleManager.RoleExistsAsync(model.Role))
@@ -92,6 +115,26 @@ namespace API.Controllers
             }
 
             await _userManager.AddToRoleAsync(user, model.Role);
+
+            try
+            {
+                var safeName = WebUtility.HtmlEncode(user.FirstName);
+                await _emailSender.SendEmailAsync(
+                    user.Email!,
+                    "Dobro došli u HealthTrack / Welcome to HealthTrack",
+                    $"Zdravo {user.FirstName}, dobro došli u HealthTrack. Vaš račun je uspješno kreiran.",
+                    $"<p>Zdravo {safeName}, dobro došli u HealthTrack.</p>" +
+                    "<p>Vaš račun je uspješno kreiran. / Your account has been created successfully.</p>",
+                    CancellationToken.None);
+            }
+            catch (Exception exception) when (
+                exception is EmailDeliveryException or InvalidOperationException)
+            {
+                _logger.LogWarning(
+                    exception,
+                    "Welcome email could not be sent for user {UserId}.",
+                    user.Id);
+            }
 
             // Generi�i token i vrati odgovor
             var token = await GenerateJwtToken(user);
@@ -119,12 +162,25 @@ namespace API.Controllers
 
             var user = await _userManager.FindByEmailAsync(model.Email);
             if (user == null)
+            {
+                _logger.LogWarning("Login failed because no account matched the submitted email.");
                 return Unauthorized(new { Message = "Neispravni kredencijali" });
+            }
 
             var result = await _signInManager.CheckPasswordSignInAsync(user, model.Password, false);
 
             if (!result.Succeeded)
+            {
+                _logger.LogWarning(
+                    "Login failed for user {UserId}. PasswordRejected={PasswordRejected}, " +
+                    "LockedOut={LockedOut}, NotAllowed={NotAllowed}, RequiresTwoFactor={RequiresTwoFactor}.",
+                    user.Id,
+                    result.IsNotAllowed || (!result.IsLockedOut && !result.RequiresTwoFactor),
+                    result.IsLockedOut,
+                    result.IsNotAllowed,
+                    result.RequiresTwoFactor);
                 return Unauthorized(new { Message = "Neispravni kredencijali" });
+            }
 
             // Legacy korisnici mogu imati UserType=Patient/Doctor ali bez role zapisa.
             // U tom slučaju role-based Authorize vraća 403 jer JWT nema role claim.
@@ -214,6 +270,121 @@ namespace API.Controllers
             return Ok(new { Message = "Lozinka je uspješno promijenjena." });
         }
 
+        [HttpPost("change-password/request-code")]
+        [Authorize]
+        [EnableRateLimiting("PasswordReset")]
+        public async Task<IActionResult> RequestPasswordChangeCode()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var user = userId == null ? null : await _userManager.FindByIdAsync(userId);
+            if (user?.Email is null)
+            {
+                return Unauthorized(new { Message = "Korisnik nije autentifikovan." });
+            }
+
+            try
+            {
+                await CreateAndSendPasswordCodeAsync(user, HttpContext.RequestAborted);
+                return Ok(new { Message = "Kod za promjenu lozinke poslan je na vaš email." });
+            }
+            catch (Exception exception) when (
+                exception is EmailDeliveryException or InvalidOperationException)
+            {
+                _logger.LogError(
+                    exception,
+                    "Password change code could not be sent for user {UserId}.",
+                    user.Id);
+                return StatusCode(
+                    StatusCodes.Status503ServiceUnavailable,
+                    new { Message = "Email trenutno nije moguće poslati. Pokušajte ponovo kasnije." });
+            }
+        }
+
+        [HttpPost("change-password/confirm")]
+        [Authorize]
+        [EnableRateLimiting("PasswordReset")]
+        public async Task<IActionResult> ConfirmPasswordChange(
+            [FromBody] ConfirmEmailPasswordChangeRequestDto model)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var user = userId == null ? null : await _userManager.FindByIdAsync(userId);
+            if (user == null)
+            {
+                return Unauthorized(new { Message = "Korisnik nije autentifikovan." });
+            }
+
+            if (!await IsPasswordCodeValidAsync(user, model.Code))
+            {
+                return BadRequest(new { Message = "Kod nije važeći ili je istekao." });
+            }
+
+            var resetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var result = await _userManager.ResetPasswordAsync(user, resetToken, model.NewPassword);
+            if (!result.Succeeded)
+            {
+                return BadRequest(new { Errors = result.Errors.Select(error => error.Description) });
+            }
+
+            await _userManager.RemoveAuthenticationTokenAsync(
+                user,
+                PasswordResetTokenProvider,
+                PasswordResetTokenName);
+            return Ok(new { Message = "Lozinka je uspješno promijenjena." });
+        }
+
+        [HttpPost("forgot-password")]
+        [AllowAnonymous]
+        [EnableRateLimiting("PasswordReset")]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto model)
+        {
+            var user = await _userManager.FindByEmailAsync(model.Email);
+            if (user?.Email is not null)
+            {
+                try
+                {
+                    await CreateAndSendPasswordCodeAsync(user, HttpContext.RequestAborted);
+                }
+                catch (Exception exception) when (
+                    exception is EmailDeliveryException or InvalidOperationException)
+                {
+                    _logger.LogError(
+                        exception,
+                        "Password reset email could not be sent for user {UserId}.",
+                        user.Id);
+                }
+            }
+
+            return Ok(new
+            {
+                Message = "Ako račun postoji, poslan je kod za resetovanje lozinke."
+            });
+        }
+
+        [HttpPost("reset-password")]
+        [AllowAnonymous]
+        [EnableRateLimiting("PasswordReset")]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequestDto model)
+        {
+            var user = await _userManager.FindByEmailAsync(model.Email);
+            if (user == null || !await IsPasswordCodeValidAsync(user, model.Code))
+            {
+                return BadRequest(new { Message = "Kod nije važeći ili je istekao." });
+            }
+
+            var resetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var result = await _userManager.ResetPasswordAsync(user, resetToken, model.NewPassword);
+            if (!result.Succeeded)
+            {
+                return BadRequest(new { Errors = result.Errors.Select(error => error.Description) });
+            }
+
+            await _userManager.RemoveAuthenticationTokenAsync(
+                user,
+                PasswordResetTokenProvider,
+                PasswordResetTokenName);
+            return Ok(new { Message = "Lozinka je uspješno promijenjena." });
+        }
+
         [HttpPost("set-password-dev")]
         [AllowAnonymous]
         public async Task<IActionResult> SetPasswordDev([FromBody] SetPasswordRequestDto model)
@@ -293,6 +464,99 @@ namespace API.Controllers
             );
 
             return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+
+        private async Task CreateAndSendPasswordCodeAsync(
+            User user,
+            CancellationToken cancellationToken)
+        {
+            var code = RandomNumberGenerator.GetInt32(0, 100_000_000).ToString("D8");
+            var expiresAt = DateTimeOffset.UtcNow.AddMinutes(10);
+            var tokenValue = string.Join(
+                '|',
+                expiresAt.ToString("O", CultureInfo.InvariantCulture),
+                HashPasswordCode(user.Id, code));
+
+            var saveResult = await _userManager.SetAuthenticationTokenAsync(
+                user,
+                PasswordResetTokenProvider,
+                PasswordResetTokenName,
+                tokenValue);
+            if (!saveResult.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    "Could not store the password reset code.");
+            }
+
+            try
+            {
+                await _emailSender.SendEmailAsync(
+                    user.Email!,
+                    "Kod za lozinku - HealthTrack",
+                    $"Vaš kod je {code}. Ističe za 10 minuta. Ako niste tražili promjenu lozinke, zanemarite ovu poruku.",
+                    $"<p>Vaš kod za promjenu lozinke je:</p><p><strong>{code}</strong></p>" +
+                    "<p>Kod ističe za 10 minuta. Ako niste tražili promjenu lozinke, zanemarite ovu poruku.</p>",
+                    cancellationToken);
+            }
+            catch
+            {
+                await _userManager.RemoveAuthenticationTokenAsync(
+                    user,
+                    PasswordResetTokenProvider,
+                    PasswordResetTokenName);
+                throw;
+            }
+        }
+
+        private async Task<bool> IsPasswordCodeValidAsync(User user, string code)
+        {
+            var storedToken = await _userManager.GetAuthenticationTokenAsync(
+                user,
+                PasswordResetTokenProvider,
+                PasswordResetTokenName);
+            if (storedToken is null)
+            {
+                return false;
+            }
+
+            var separator = storedToken.IndexOf('|');
+            if (separator <= 0 ||
+                !DateTimeOffset.TryParse(
+                    storedToken[..separator],
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.RoundtripKind,
+                    out var expiresAt) ||
+                expiresAt <= DateTimeOffset.UtcNow)
+            {
+                return false;
+            }
+
+            byte[] expectedHash;
+            try
+            {
+                expectedHash = Convert.FromBase64String(storedToken[(separator + 1)..]);
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
+
+            var actualHash = Convert.FromBase64String(HashPasswordCode(user.Id, code));
+            return expectedHash.Length == actualHash.Length &&
+                   CryptographicOperations.FixedTimeEquals(expectedHash, actualHash);
+        }
+
+        private string HashPasswordCode(string userId, string code)
+        {
+            var secretKey = _configuration["JwtSettings:SecretKey"];
+            if (string.IsNullOrWhiteSpace(secretKey))
+            {
+                throw new InvalidOperationException("JWT signing key is not configured.");
+            }
+
+            using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secretKey));
+            var value = Encoding.UTF8.GetBytes($"{userId}:{code}");
+            return Convert.ToBase64String(hmac.ComputeHash(value));
         }
 
         private async Task EnsureUserRoleAssignment(User user)

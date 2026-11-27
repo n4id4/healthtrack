@@ -58,6 +58,6 @@ class PatientModel {
   }
 
   String get fullName => '$firstName $lastName';
-  
+
   String get statusText => isActive ? 'Aktivni' : 'Neaktivni';
 }

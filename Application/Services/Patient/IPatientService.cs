@@ -14,6 +14,7 @@ namespace Application.Services.Patient
     {
         void AddDiagnosis(string patientId, DiagnosisInsertRequest request);
         List<DiagnosisModel> GetDiagnoses(string patientId);
+        void SetDiagnosisActive(string patientId, int diagnosisId, bool isActive);
         void AddTherapy(string patientId, TherapyInsertRequest request);
         List<TherapyModel> GetTherapies(string patientId);
         List<AppointmentModel> GetAppointments(string patientId);
@@ -23,6 +24,7 @@ namespace Application.Services.Patient
         List<DoctorLookupModel> GetDoctorsForAppointments();
         List<DateTime> GetAvailableAppointmentSlotsForDoctor(string doctorId, DateTime date);
         void CancelDoctorAppointment(string doctorId, int appointmentId);
+        void CancelMyAppointment(string patientId, int appointmentId);
         List<NotificationModel> GetDoctorNotifications(string doctorId, int take = 10);
         void MarkDoctorNotificationAsRead(string doctorId, int notificationId);
         List<NotificationModel> GetPatientNotifications(string patientId, int take = 50);
@@ -35,6 +37,7 @@ namespace Application.Services.Patient
         void DeleteTherapy(string patientId, int therapyId);
         List<PatientTherapyModel> GetMyTherapies(string patientId);
         void MarkTherapyTaken(string patientId, int therapyId, TherapyTakenRequest request);
+        void UpdateMyTherapyReminder(string patientId, int therapyId, TherapyReminderRequest request);
         List<JournalEntryModel> GetJournalEntries(string userId, DateTime date, bool isDoctor = false);
         JournalEntryModel AddJournalEntry(string userId, JournalEntryInsertRequest request, bool isDoctor = false);
         void DeleteJournalEntry(string userId, int entryId, bool isDoctor = false);

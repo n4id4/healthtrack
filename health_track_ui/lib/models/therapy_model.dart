@@ -16,6 +16,7 @@ class TherapyModel {
   final String? reminderMessage;
   final String? reminderTime;
   final bool reminderEmailEnabled;
+  final bool reminderEnabled;
 
   TherapyModel({
     required this.id,
@@ -33,6 +34,7 @@ class TherapyModel {
     this.reminderMessage,
     this.reminderTime,
     this.reminderEmailEnabled = false,
+    this.reminderEnabled = false,
   });
 
   String get displayName {
@@ -41,11 +43,19 @@ class TherapyModel {
   }
 
   bool get hasReminder =>
+      reminderEnabled ||
       (reminderTitle?.trim().isNotEmpty ?? false) ||
       (reminderMessage?.trim().isNotEmpty ?? false) ||
       (reminderTime?.trim().isNotEmpty ?? false);
 
-  TherapyModel copyWith({bool? takenToday}) {
+  TherapyModel copyWith({
+    bool? takenToday,
+    String? reminderTitle,
+    String? reminderMessage,
+    String? reminderTime,
+    bool? reminderEmailEnabled,
+    bool? reminderEnabled,
+  }) {
     return TherapyModel(
       id: id,
       therapyName: therapyName,
@@ -58,10 +68,11 @@ class TherapyModel {
       isActive: isActive,
       takenToday: takenToday ?? this.takenToday,
       diseaseType: diseaseType,
-      reminderTitle: reminderTitle,
-      reminderMessage: reminderMessage,
-      reminderTime: reminderTime,
-      reminderEmailEnabled: reminderEmailEnabled,
+      reminderTitle: reminderTitle ?? this.reminderTitle,
+      reminderMessage: reminderMessage ?? this.reminderMessage,
+      reminderTime: reminderTime ?? this.reminderTime,
+      reminderEmailEnabled: reminderEmailEnabled ?? this.reminderEmailEnabled,
+      reminderEnabled: reminderEnabled ?? this.reminderEnabled,
     );
   }
 
@@ -84,6 +95,7 @@ class TherapyModel {
       reminderMessage: json['reminderMessage'],
       reminderTime: json['reminderTime'],
       reminderEmailEnabled: json['reminderEmailEnabled'] ?? false,
+      reminderEnabled: json['reminderEnabled'] ?? false,
     );
   }
 }

@@ -359,6 +359,12 @@ namespace Infrastructure.Migrations
                     b.Property<bool>("ReminderEmailEnabled")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("ReminderEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ReminderLastSentDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("ReminderMessage")
                         .HasColumnType("nvarchar(max)");
 

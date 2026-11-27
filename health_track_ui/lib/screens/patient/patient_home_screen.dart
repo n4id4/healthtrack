@@ -129,15 +129,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         const PatientTherapiesScreen(),
         const PatientAppointmentsScreen(),
         _buildRecordsTab(context),
-        PatientNotificationsScreen(
-          onLogout: () async {
-            await authProvider.logout();
-            if (!context.mounted) return;
-            Navigator.of(
-              context,
-            ).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
-          },
-        ),
+        const PatientNotificationsScreen(),
         const DoctorSettingsScreen(embedded: true),
       ],
     );
@@ -187,7 +179,26 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
 
         return Scaffold(
           backgroundColor: const Color(0xFFF3F8FC),
-          body: SafeArea(child: tabs),
+          body: SafeArea(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                tabs,
+                Positioned(
+                  top: 0,
+                  right: 8,
+                  child: IconButton(
+                    tooltip: AppLocalizations.of(context).settings,
+                    onPressed: () => selectTab(6),
+                    icon: const Icon(
+                      Icons.settings_outlined,
+                      color: Color(0xFF3B82F6),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           bottomNavigationBar: _PatientBottomNavBar(
             currentIndex: _currentTabIndex,
             onChanged: selectTab,
@@ -598,30 +609,17 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                l10n.parameterOverview,
-                style: const TextStyle(
-                  fontSize: 34,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF111827),
-                  letterSpacing: -0.8,
-                ),
+          Padding(
+            padding: const EdgeInsets.only(right: 52),
+            child: Text(
+              l10n.parameterOverview,
+              style: const TextStyle(
+                fontSize: 34,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF111827),
+                letterSpacing: -0.8,
               ),
-              IconButton(
-                onPressed: () {
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text(l10n.comingSoon)));
-                },
-                icon: const Icon(
-                  Icons.settings_outlined,
-                  color: Color(0xFF3B82F6),
-                ),
-              ),
-            ],
+            ),
           ),
           const SizedBox(height: 2),
           Text(
@@ -918,14 +916,23 @@ class _PatientBottomNavBar extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: items.map((item) {
           final isActive = item.index == currentIndex;
-          return IconButton(
-            onPressed: () => onChanged(item.index),
-            icon: Icon(
-              isActive ? item.activeIcon : item.icon,
-              color: isActive ? activeColor : inactiveColor,
-              size: 24,
-            ),
+          Widget icon = Icon(
+            isActive ? item.activeIcon : item.icon,
+            color: isActive ? activeColor : inactiveColor,
+            size: 24,
           );
+          if (item.index == 5) {
+            icon = ValueListenableBuilder<int>(
+              valueListenable: unreadNotificationCount,
+              builder: (context, count, child) => Badge(
+                isLabelVisible: count > 0,
+                label: Text(count > 99 ? '99+' : '$count'),
+                child: child,
+              ),
+              child: icon,
+            );
+          }
+          return IconButton(onPressed: () => onChanged(item.index), icon: icon);
         }).toList(),
       ),
     );

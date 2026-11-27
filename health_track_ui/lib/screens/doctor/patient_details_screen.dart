@@ -1326,6 +1326,9 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
     final instructionsController = TextEditingController(
       text: existing?.instructions ?? '',
     );
+    final frequencyController = TextEditingController(
+      text: existing?.frequency ?? '',
+    );
     DiseaseType diseaseType = existing?.diseaseType ?? DiseaseType.other;
     final isMobileLayout = MediaQuery.of(context).size.width < 900;
 
@@ -1356,6 +1359,13 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
                       maxLines: 2,
                       decoration: const InputDecoration(
                         labelText: 'Instrukcije',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: frequencyController,
+                      decoration: const InputDecoration(
+                        labelText: 'Učestalost (npr. 2 tablete dnevno)',
                       ),
                     ),
                     if (isMobileLayout) ...[
@@ -1422,6 +1432,10 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
                                     instructionsController.text.trim().isEmpty
                                     ? null
                                     : instructionsController.text.trim(),
+                                frequency:
+                                    frequencyController.text.trim().isEmpty
+                                    ? null
+                                    : frequencyController.text.trim(),
                               );
                             } else {
                               await _patientService.updateTherapy(
@@ -1433,7 +1447,10 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
                                     instructionsController.text.trim().isEmpty
                                     ? null
                                     : instructionsController.text.trim(),
-                                frequency: existing.frequency,
+                                frequency:
+                                    frequencyController.text.trim().isEmpty
+                                    ? null
+                                    : frequencyController.text.trim(),
                                 startDate: existing.startDate,
                                 endDate: existing.endDate,
                                 isActive: existing.isActive,
@@ -1475,7 +1492,200 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
     return result;
   }
 
+  Future<void> _addDiagnosisTab() async {
+    final controller = TextEditingController();
+    final descriptionController = TextEditingController();
+    DateTime diagnosedDate = DateTime.now();
+    bool isActive = true;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        bool isSaving = false;
+        String? error;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Nova dijagnoza'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: controller,
+                      decoration: const InputDecoration(
+                        labelText: 'Naziv dijagnoze',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: descriptionController,
+                      maxLines: 3,
+                      decoration: const InputDecoration(labelText: 'Opis'),
+                    ),
+                    const SizedBox(height: 10),
+                    InkWell(
+                      onTap: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: diagnosedDate,
+                          firstDate: DateTime(1990),
+                          lastDate: DateTime.now(),
+                        );
+                        if (picked != null) {
+                          setDialogState(() => diagnosedDate = picked);
+                        }
+                      },
+                      child: InputDecorator(
+                        decoration: const InputDecoration(
+                          labelText: 'Datum dijagnoze',
+                          suffixIcon: Icon(Icons.calendar_today, size: 18),
+                        ),
+                        child: Text(
+                          DateFormat('dd.MM.yyyy').format(diagnosedDate),
+                        ),
+                      ),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Aktivna dijagnoza'),
+                      value: isActive,
+                      onChanged: (value) =>
+                          setDialogState(() => isActive = value),
+                    ),
+                    if (error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        error!,
+                        style: const TextStyle(color: Colors.red, fontSize: 12),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSaving
+                      ? null
+                      : () => Navigator.of(context).pop(false),
+                  child: const Text('Odustani'),
+                ),
+                ElevatedButton(
+                  onPressed: isSaving
+                      ? null
+                      : () async {
+                          final text = controller.text.trim();
+                          if (text.isEmpty) {
+                            setDialogState(
+                              () => error = 'Dijagnoza je obavezna.',
+                            );
+                            return;
+                          }
+                          setDialogState(() {
+                            isSaving = true;
+                            error = null;
+                          });
+                          try {
+                            await _patientService.addDiagnosis(
+                              widget.patientId,
+                              text,
+                              description:
+                                  descriptionController.text.trim().isEmpty
+                                  ? null
+                                  : descriptionController.text.trim(),
+                              diagnosedDate: diagnosedDate,
+                              isActive: isActive,
+                            );
+                            if (context.mounted) {
+                              Navigator.of(context).pop(true);
+                            }
+                          } catch (e) {
+                            setDialogState(() {
+                              isSaving = false;
+                              error = e.toString().replaceAll(
+                                'Exception: ',
+                                '',
+                              );
+                            });
+                          }
+                        },
+                  child: isSaving
+                      ? const SizedBox(
+                          height: 16,
+                          width: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Sačuvaj'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    Future<void>.delayed(const Duration(milliseconds: 400), () {
+      controller.dispose();
+      descriptionController.dispose();
+    });
+
+    if (result == true) {
+      final updated = await _patientService.getDiagnoses(widget.patientId);
+      if (!mounted) return;
+      setState(() => _diagnoses = updated);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Dijagnoza je uspješno sačuvana'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    }
+  }
+
   Widget _buildDijagnoseTab() {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              FilledButton.icon(
+                onPressed: _addDiagnosisTab,
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Nova dijagnoza'),
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: _buildDiagnosesList()),
+      ],
+    );
+  }
+
+  Future<void> _toggleDiagnosisActive(DiagnosisModel diagnosis) async {
+    try {
+      await _patientService.setDiagnosisActive(
+        widget.patientId,
+        diagnosis.id,
+        !diagnosis.isActive,
+      );
+      final updated = await _patientService.getDiagnoses(widget.patientId);
+      if (!mounted) return;
+      setState(() => _diagnoses = updated);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceAll('Exception: ', '')),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+  }
+
+  Widget _buildDiagnosesList() {
     return _diagnoses.isEmpty
         ? const Center(
             child: Text(
@@ -1487,7 +1697,7 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
             ),
           )
         : ListView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             itemCount: _diagnoses.length,
             itemBuilder: (context, index) {
               final d = _diagnoses[index];
@@ -1502,13 +1712,39 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      d.diagnosisName,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            d.diagnosisName,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => _toggleDiagnosisActive(d),
+                          child: Text(
+                            d.isActive ? 'Prekini' : 'Aktiviraj',
+                            style: TextStyle(
+                              color: d.isActive ? Colors.red : null,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
+                    if (!d.isActive) ...[
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Neaktivna',
+                        style: TextStyle(
+                          color: Color(0xFF9AA3AC),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                     if (d.description?.isNotEmpty == true) ...[
                       const SizedBox(height: 4),
                       Text(

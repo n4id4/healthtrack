@@ -7,12 +7,12 @@ class RegisterRequest {
   final String? address;
   final String? phoneNumber;
   final String role;
-  
+
   // Patient specific fields
   final String? gender;
   final String? emergencyContact;
   final String? bloodType;
-  
+
   // Doctor specific fields
   final String? specialization;
   final String? department;
@@ -45,12 +45,12 @@ class RegisterRequest {
 
     if (address != null) json['address'] = address;
     if (phoneNumber != null) json['phoneNumber'] = phoneNumber;
-    
+
     // Patient fields
     if (gender != null) json['gender'] = gender;
     if (emergencyContact != null) json['emergencyContact'] = emergencyContact;
     if (bloodType != null) json['bloodType'] = bloodType;
-    
+
     // Doctor fields
     if (specialization != null) json['specialization'] = specialization;
     if (department != null) json['department'] = department;

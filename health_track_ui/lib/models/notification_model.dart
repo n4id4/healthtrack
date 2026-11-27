@@ -30,7 +30,8 @@ class NotificationModel {
       type: json['type'] ?? 'Reminder',
       isRead: json['isRead'] ?? false,
       sendEmail: json['sendEmail'] ?? false,
-      createdAt: DateTime.tryParse(json['createdAt'] ?? '')?.toLocal() ??
+      createdAt:
+          DateTime.tryParse(json['createdAt'] ?? '')?.toLocal() ??
           DateTime.now(),
       readAt: json['readAt'] == null
           ? null

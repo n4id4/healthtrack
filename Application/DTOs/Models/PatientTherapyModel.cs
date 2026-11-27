@@ -14,6 +14,7 @@ namespace Application.DTOs.Models
         public string? ReminderMessage { get; set; }
         public string? ReminderTime { get; set; }
         public bool ReminderEmailEnabled { get; set; }
+        public bool ReminderEnabled { get; set; }
         public string? Frequency { get; set; }
         public DiseaseType DiseaseType { get; set; }
         public DateTime StartDate { get; set; }

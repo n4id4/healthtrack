@@ -1,12 +1,15 @@
 using API;
 using Application.Services.Patient;
 using Domain.Entities;
+using API.Services;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -57,6 +60,31 @@ builder.Services.AddAuthentication(options =>
 });
 
 builder.Services.AddAuthorization();
+
+builder.Services.AddHostedService<TherapyReminderService>();
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
+if (string.Equals(builder.Configuration["Email:Provider"], "Mailtrap", StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.AddHttpClient<IEmailSender, MailtrapEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
+}
+else
+{
+    builder.Services.AddTransient<IEmailSender, SmtpEmailSender>();
+}
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("PasswordReset", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                AutoReplenishment = true,
+                PermitLimit = 10,
+                QueueLimit = 0,
+                Window = TimeSpan.FromMinutes(10)
+            }));
+});
 
 // Configure AutoMapper
 builder.Services.AddAutoMapper(cfg => {
@@ -117,6 +145,8 @@ if (app.Environment.IsDevelopment())
 // Komentirano za development kako bi Flutter mogao pristupiti preko HTTP
 // app.UseHttpsRedirection();
 
+app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

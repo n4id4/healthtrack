@@ -23,6 +23,8 @@ namespace Domain.Entities
         public string? ReminderMessage { get; set; }
         public string? ReminderTime { get; set; } // "HH:mm"
         public bool ReminderEmailEnabled { get; set; }
+        public bool ReminderEnabled { get; set; }
+        public DateTime? ReminderLastSentDate { get; set; } // lokalni datum zadnjeg slanja
         public string? DoctorId { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }

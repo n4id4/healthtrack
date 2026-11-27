@@ -19,42 +19,55 @@ class DoctorSettingsScreen extends StatefulWidget {
 
 class _DoctorSettingsScreenState extends State<DoctorSettingsScreen> {
   final AuthService _authService = AuthService();
-  final _currentPasswordController = TextEditingController();
+  final _passwordCodeController = TextEditingController();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   bool _isSaving = false;
+  bool _passwordCodeSent = false;
   bool _notificationsEnabled = true;
 
   @override
   void dispose() {
-    _currentPasswordController.dispose();
+    _passwordCodeController.dispose();
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
   }
 
+  Future<void> _requestPasswordCode() async {
+    setState(() => _isSaving = true);
+    try {
+      await _authService.requestPasswordChangeCode();
+      if (!mounted) return;
+      setState(() => _passwordCodeSent = true);
+      _showMessage('Verifikacijski kod poslan je na vaš email.');
+    } catch (e) {
+      if (mounted) _showMessage(e.toString().replaceAll('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
   Future<void> _changePassword() async {
-    final current = _currentPasswordController.text;
+    final code = _passwordCodeController.text.trim();
     final next = _newPasswordController.text;
     final confirm = _confirmPasswordController.text;
 
-    if (current.isEmpty || next.length < 6 || next != confirm) {
+    if (code.length != 8 || next.length < 6 || next != confirm) {
       _showMessage(
-        'Provjerite staru lozinku, minimalno 6 znakova i potvrdu lozinke.',
+        'Unesite važeći kod iz emaila, lozinku od najmanje 6 znakova i ispravnu potvrdu.',
       );
       return;
     }
 
     setState(() => _isSaving = true);
     try {
-      await _authService.changePassword(
-        currentPassword: current,
-        newPassword: next,
-      );
+      await _authService.confirmPasswordChange(code: code, newPassword: next);
       if (!mounted) return;
-      _currentPasswordController.clear();
+      _passwordCodeController.clear();
       _newPasswordController.clear();
       _confirmPasswordController.clear();
+      setState(() => _passwordCodeSent = false);
       _showMessage('Lozinka je uspješno promijenjena.');
     } catch (e) {
       if (mounted) _showMessage(e.toString().replaceAll('Exception: ', ''));
@@ -102,28 +115,55 @@ class _DoctorSettingsScreenState extends State<DoctorSettingsScreen> {
                 icon: Icons.lock_outline,
                 child: Column(
                   children: [
-                    _passwordField(
-                      'Trenutna lozinka',
-                      _currentPasswordController,
-                    ),
-                    const SizedBox(height: 12),
-                    _passwordField('Nova lozinka', _newPasswordController),
-                    const SizedBox(height: 12),
-                    _passwordField(
-                      'Potvrdi novu lozinku',
-                      _confirmPasswordController,
-                    ),
-                    const SizedBox(height: 16),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: FilledButton.icon(
-                        onPressed: _isSaving ? null : _changePassword,
-                        icon: const Icon(Icons.save_outlined),
-                        label: Text(
-                          _isSaving ? 'Čuvanje...' : 'Promijeni lozinku',
+                    if (!_passwordCodeSent) ...[
+                      const Text(
+                        'Za promjenu lozinke poslat ćemo jednokratni kod na email vašeg računa.',
+                      ),
+                      const SizedBox(height: 16),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: FilledButton.icon(
+                          onPressed: _isSaving ? null : _requestPasswordCode,
+                          icon: const Icon(Icons.email_outlined),
+                          label: Text(
+                            _isSaving ? 'Slanje...' : 'Pošalji kod na email',
+                          ),
                         ),
                       ),
-                    ),
+                    ] else ...[
+                      _passwordField(
+                        'Kod iz emaila',
+                        _passwordCodeController,
+                        obscureText: false,
+                        keyboardType: TextInputType.number,
+                        maxLength: 8,
+                      ),
+                      const SizedBox(height: 12),
+                      _passwordField('Nova lozinka', _newPasswordController),
+                      const SizedBox(height: 12),
+                      _passwordField(
+                        'Potvrdi novu lozinku',
+                        _confirmPasswordController,
+                      ),
+                      const SizedBox(height: 16),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: FilledButton.icon(
+                          onPressed: _isSaving ? null : _changePassword,
+                          icon: const Icon(Icons.save_outlined),
+                          label: Text(
+                            _isSaving ? 'Čuvanje...' : 'Promijeni lozinku',
+                          ),
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _isSaving ? null : _requestPasswordCode,
+                          child: const Text('Pošalji kod ponovo'),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -181,10 +221,18 @@ class _DoctorSettingsScreenState extends State<DoctorSettingsScreen> {
     );
   }
 
-  Widget _passwordField(String label, TextEditingController controller) {
+  Widget _passwordField(
+    String label,
+    TextEditingController controller, {
+    bool obscureText = true,
+    TextInputType? keyboardType,
+    int? maxLength,
+  }) {
     return TextField(
       controller: controller,
-      obscureText: true,
+      obscureText: obscureText,
+      keyboardType: keyboardType,
+      maxLength: maxLength,
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: const Icon(Icons.key_outlined),

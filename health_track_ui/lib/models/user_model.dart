@@ -50,5 +50,6 @@ class UserModel {
   bool get isPatient => role.toLowerCase() == 'patient';
 
   bool get hasDesktopAccess => isAdmin || isDoctor;
-  bool get hasMobileAccess => true; // Svi imaju pristup mobilnoj, ali će biti različite funkcionalnosti
+  bool get hasMobileAccess =>
+      true; // Svi imaju pristup mobilnoj, ali će biti različite funkcionalnosti
 }

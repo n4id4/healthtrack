@@ -8,7 +8,8 @@ import 'app_localizations_bs.dart';
 import 'app_localizations_en.dart';
 
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -16,18 +17,20 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   static const List<Locale> supportedLocales = <Locale>[
     Locale('bs'),
-    Locale('en')
+    Locale('en'),
   ];
 
   String get appTitle;
@@ -45,7 +48,7 @@ abstract class AppLocalizations {
   String get selectDate;
   String get role;
   String get userType;
-  
+
   String get emailRequired;
   String get emailInvalid;
   String get passwordRequired;
@@ -55,7 +58,7 @@ abstract class AppLocalizations {
   String get firstNameRequired;
   String get lastNameRequired;
   String get selectDateOfBirth;
-  
+
   String get loginTitle;
   String get dontHaveAccount;
   String get alreadyHaveAccount;
@@ -63,29 +66,39 @@ abstract class AppLocalizations {
   String get registerSuccess;
   String get enterEmail;
   String get enterPassword;
-  
+  String get forgotPassword;
+  String get passwordResetTitle;
+  String get passwordResetCodeSent;
+  String get passwordResetInputInvalid;
+  String get passwordResetSuccess;
+  String get emailVerificationCode;
+  String get newPassword;
+  String get resetPassword;
+  String get sendResetCode;
+  String get resendCode;
+
   String get patient;
   String get doctor;
   String get admin;
-  
+
   String get gender;
   String get male;
   String get female;
   String get other;
-  
+
   String get bloodType;
   String get emergencyContact;
   String get emergencyContactOptional;
-  
+
   String get specialization;
   String get department;
   String get phoneOptional;
   String get addressOptional;
-  
+
   String get adminPanel;
   String get doctorPortal;
   String get myProfile;
-  
+
   String get users;
   String get usersManagement;
   String get doctors;
@@ -94,7 +107,7 @@ abstract class AppLocalizations {
   String get patientsManagement;
   String get settings;
   String get systemSettings;
-  
+
   String get appointments;
   String get myAppointments;
   String get myPatients;
@@ -102,16 +115,16 @@ abstract class AppLocalizations {
   String get diagnosesReview;
   String get therapies;
   String get therapiesManagement;
-  
+
   String get healthRecord;
   String get health;
   String get quickAccess;
   String get recentActivity;
   String get noRecentActivity;
-  
+
   String get comingSoon;
   String get unknownRole;
-  
+
   String get language;
   String get bosnian;
   String get english;
@@ -168,7 +181,8 @@ abstract class AppLocalizations {
   String get navAlerts;
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -177,7 +191,8 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['bs', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['bs', 'en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -185,14 +200,16 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
-    case 'bs': return AppLocalizationsBs();
-    case 'en': return AppLocalizationsEn();
+    case 'bs':
+      return AppLocalizationsBs();
+    case 'en':
+      return AppLocalizationsEn();
   }
 
   throw FlutterError(
     'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
     'an issue with the localizations generation tool. Please file an issue '
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.'
+    'that was used.',
   );
 }

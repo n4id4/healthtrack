@@ -60,9 +60,8 @@ class _PatientTherapiesScreenState extends State<PatientTherapiesScreen> {
     setState(() {
       _therapies = _therapies
           .map(
-            (t) => t.id == therapy.id
-                ? t.copyWith(takenToday: updatedValue)
-                : t,
+            (t) =>
+                t.id == therapy.id ? t.copyWith(takenToday: updatedValue) : t,
           )
           .toList();
     });
@@ -85,6 +84,43 @@ class _PatientTherapiesScreenState extends State<PatientTherapiesScreen> {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceAll('Exception: ', ''))),
+      );
+    }
+  }
+
+  Future<void> _saveReminder(TherapyModel therapy, _ReminderData r) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _patientService.updateMyTherapyReminder(
+        therapy.id,
+        enabled: r.enabled,
+        title: r.title,
+        message: r.message,
+        time: r.time,
+        emailEnabled: r.emailEnabled,
+      );
+      if (!mounted) return;
+      setState(() {
+        _therapies = _therapies
+            .map(
+              (t) => t.id == therapy.id
+                  ? t.copyWith(
+                      reminderEnabled: r.enabled,
+                      reminderTitle: r.title,
+                      reminderMessage: r.message,
+                      reminderTime: r.time ?? '08:00',
+                      reminderEmailEnabled: r.emailEnabled,
+                    )
+                  : t,
+            )
+            .toList();
+      });
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Podsjetnik je spremljen')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
         SnackBar(content: Text(e.toString().replaceAll('Exception: ', ''))),
       );
     }
@@ -235,47 +271,12 @@ class _PatientTherapiesScreenState extends State<PatientTherapiesScreen> {
                               ),
                               const SizedBox(height: 8),
                             ],
-                            if (therapy.hasReminder) ...[
-                              const Text(
-                                'Podsjetnik',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Color(0xFF111827),
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              if (therapy.reminderTitle?.trim().isNotEmpty ==
-                                  true)
-                                Text(
-                                  therapy.reminderTitle!,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFF454D57),
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              if (therapy.reminderMessage?.trim().isNotEmpty ==
-                                  true)
-                                Text(
-                                  therapy.reminderMessage!,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFF454D57),
-                                  ),
-                                ),
-                              if (therapy.reminderTime?.trim().isNotEmpty ==
-                                  true)
-                                Text(
-                                  'Vrijeme: ${therapy.reminderTime}${therapy.reminderEmailEnabled ? ' (email)' : ''}',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFF677381),
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              const SizedBox(height: 8),
-                            ],
+                            _TherapyReminderEditor(
+                              key: ValueKey('reminder-${therapy.id}'),
+                              therapy: therapy,
+                              onSave: (r) => _saveReminder(therapy, r),
+                            ),
+                            const SizedBox(height: 8),
                             Text(
                               'Početak terapije: ${_formatDate(therapy.startDate)}',
                               style: const TextStyle(
@@ -428,6 +429,171 @@ class _EmptyCard extends StatelessWidget {
       child: const Text(
         'Nema aktivnih terapija.',
         style: TextStyle(color: Color(0xFF657385), fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+class _ReminderData {
+  const _ReminderData({
+    required this.enabled,
+    required this.title,
+    required this.message,
+    required this.time,
+    required this.emailEnabled,
+  });
+
+  final bool enabled;
+  final String? title;
+  final String? message;
+  final String? time;
+  final bool emailEnabled;
+}
+
+class _TherapyReminderEditor extends StatefulWidget {
+  const _TherapyReminderEditor({
+    super.key,
+    required this.therapy,
+    required this.onSave,
+  });
+
+  final TherapyModel therapy;
+  final Future<void> Function(_ReminderData) onSave;
+
+  @override
+  State<_TherapyReminderEditor> createState() => _TherapyReminderEditorState();
+}
+
+class _TherapyReminderEditorState extends State<_TherapyReminderEditor> {
+  late bool _enabled;
+  late bool _emailEnabled;
+  late final TextEditingController _title;
+  late final TextEditingController _message;
+  late final TextEditingController _time;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final t = widget.therapy;
+    _enabled = t.reminderEnabled || t.hasReminder;
+    _emailEnabled = t.reminderEmailEnabled;
+    _title = TextEditingController(text: t.reminderTitle ?? '');
+    _message = TextEditingController(text: t.reminderMessage ?? '');
+    _time = TextEditingController(text: t.reminderTime ?? '');
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _message.dispose();
+    _time.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickTime() async {
+    final parts = _time.text.split(':');
+    final initial = TimeOfDay(
+      hour: int.tryParse(parts.first) ?? 8,
+      minute: parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0,
+    );
+    final picked = await showTimePicker(context: context, initialTime: initial);
+    if (picked == null) return;
+    _time.text =
+        '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _save() async {
+    String? clean(String v) => v.trim().isEmpty ? null : v.trim();
+    setState(() => _saving = true);
+    await widget.onSave(
+      _ReminderData(
+        enabled: _enabled,
+        title: clean(_title.text),
+        message: clean(_message.text),
+        time: clean(_time.text),
+        emailEnabled: _emailEnabled,
+      ),
+    );
+    if (mounted) setState(() => _saving = false);
+  }
+
+  InputDecoration _dec(String label, {String? hint, Widget? suffix}) =>
+      InputDecoration(
+        labelText: label,
+        hintText: hint,
+        suffixIcon: suffix,
+        isDense: true,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5F9FF),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFDDE6F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Podsjetnik',
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: Color(0xFF111827),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Checkbox(
+                value: _enabled,
+                onChanged: (v) => setState(() => _enabled = v ?? false),
+              ),
+            ],
+          ),
+          if (_enabled) ...[
+            TextField(controller: _title, decoration: _dec('Naslov')),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _message,
+              maxLines: 2,
+              decoration: _dec('Poruka'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _time,
+              readOnly: true,
+              onTap: _pickTime,
+              decoration: _dec(
+                'Vrijeme (HH:MM)',
+                hint: 'Zadano 08:00',
+                suffix: const Icon(Icons.access_time),
+              ),
+            ),
+            Row(
+              children: [
+                Checkbox(
+                  value: _emailEnabled,
+                  onChanged: (v) => setState(() => _emailEnabled = v ?? false),
+                ),
+                const Text('Email'),
+              ],
+            ),
+          ],
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(
+              onPressed: _saving ? null : _save,
+              child: Text(_saving ? '...' : 'SPREMI'),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -11,7 +11,7 @@ class BaseApiService {
   Future<String?> _getToken() async {
     // Vraćamo cached token ako postoji
     if (_cachedToken != null) return _cachedToken;
-    
+
     final prefs = await SharedPreferences.getInstance();
     final userJson = prefs.getString('user');
     if (userJson != null) {
@@ -31,11 +31,11 @@ class BaseApiService {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
     };
-    
+
     if (includeAuth && token != null) {
       headers['Authorization'] = 'Bearer $token';
     }
-    
+
     return headers;
   }
 
@@ -43,15 +43,43 @@ class BaseApiService {
     if (kDebugMode) {
       debugPrint('[$method] $url');
       if (body != null) {
-        debugPrint('Body: ${jsonEncode(body)}');
+        debugPrint('Request body omitted');
       }
     }
   }
 
   void _logResponse(http.Response response) {
     if (kDebugMode) {
-      debugPrint('Response [${response.statusCode}]: ${response.body}');
+      debugPrint('Response [${response.statusCode}]');
     }
+  }
+
+  String? _responseErrorMessage(http.Response response) {
+    try {
+      final errorData = jsonDecode(response.body);
+      if (errorData is! Map<String, dynamic>) return null;
+
+      final message = errorData['message'] ?? errorData['title'];
+      if (message is String && message.isNotEmpty) return message;
+
+      final errors = errorData['errors'];
+      if (errors is List && errors.isNotEmpty) {
+        return errors.join('\n');
+      }
+      if (errors is Map<String, dynamic>) {
+        final messages = errors.values
+            .whereType<List>()
+            .expand((messages) => messages)
+            .whereType<String>()
+            .where((message) => message.isNotEmpty)
+            .toList();
+        if (messages.isNotEmpty) return messages.join('\n');
+      }
+    } on FormatException {
+      return null;
+    }
+
+    return null;
   }
 
   Future<T> get<T>(
@@ -64,15 +92,15 @@ class BaseApiService {
       throw Exception('Token nije pronađen');
     }
 
-    final uri = Uri.parse('${ApiConstants.apiUrl}$endpoint')
-        .replace(queryParameters: queryParameters);
+    final uri = Uri.parse(
+      '${ApiConstants.apiUrl}$endpoint',
+    ).replace(queryParameters: queryParameters);
 
     _logRequest('GET', uri.toString());
 
-    final response = await http.get(
-      uri,
-      headers: _getHeaders(token: token),
-    ).timeout(_timeout);
+    final response = await http
+        .get(uri, headers: _getHeaders(token: token))
+        .timeout(_timeout);
 
     _logResponse(response);
     return _handleResponse<T>(response, fromJson);
@@ -88,15 +116,15 @@ class BaseApiService {
       throw Exception('Token nije pronađen');
     }
 
-    final uri = Uri.parse('${ApiConstants.apiUrl}$endpoint')
-        .replace(queryParameters: queryParameters);
+    final uri = Uri.parse(
+      '${ApiConstants.apiUrl}$endpoint',
+    ).replace(queryParameters: queryParameters);
 
     _logRequest('GET', uri.toString());
 
-    final response = await http.get(
-      uri,
-      headers: _getHeaders(token: token),
-    ).timeout(_timeout);
+    final response = await http
+        .get(uri, headers: _getHeaders(token: token))
+        .timeout(_timeout);
 
     _logResponse(response);
 
@@ -109,7 +137,7 @@ class BaseApiService {
 
     if (response.statusCode == 401) {
       clearTokenCache();
-      throw Exception('Niste autorizovani');
+      throw Exception(_responseErrorMessage(response) ?? 'Niste autorizovani');
     }
 
     if (response.statusCode == 404) {
@@ -129,15 +157,15 @@ class BaseApiService {
       throw Exception('Token nije pronađen');
     }
 
-    final uri = Uri.parse('${ApiConstants.apiUrl}$endpoint')
-        .replace(queryParameters: queryParameters);
+    final uri = Uri.parse(
+      '${ApiConstants.apiUrl}$endpoint',
+    ).replace(queryParameters: queryParameters);
 
     _logRequest('GET', uri.toString());
 
-    final response = await http.get(
-      uri,
-      headers: _getHeaders(token: token),
-    ).timeout(_timeout);
+    final response = await http
+        .get(uri, headers: _getHeaders(token: token))
+        .timeout(_timeout);
 
     _logResponse(response);
 
@@ -175,11 +203,13 @@ class BaseApiService {
     final uri = Uri.parse('${ApiConstants.apiUrl}$endpoint');
     _logRequest('POST', uri.toString(), body: body);
 
-    final response = await http.post(
-      uri,
-      headers: _getHeaders(includeAuth: requiresAuth, token: token),
-      body: jsonEncode(body),
-    ).timeout(_timeout);
+    final response = await http
+        .post(
+          uri,
+          headers: _getHeaders(includeAuth: requiresAuth, token: token),
+          body: jsonEncode(body),
+        )
+        .timeout(_timeout);
 
     _logResponse(response);
     return _handleResponse<T>(response, fromJson);
@@ -201,21 +231,43 @@ class BaseApiService {
     final uri = Uri.parse('${ApiConstants.apiUrl}$endpoint');
     _logRequest('POST', uri.toString(), body: body);
 
-    final response = await http.post(
-      uri,
-      headers: _getHeaders(includeAuth: requiresAuth, token: token),
-      body: jsonEncode(body),
-    ).timeout(_timeout);
+    final response = await http
+        .post(
+          uri,
+          headers: _getHeaders(includeAuth: requiresAuth, token: token),
+          body: jsonEncode(body),
+        )
+        .timeout(_timeout);
 
     _logResponse(response);
 
-    if (response.statusCode == 200 || response.statusCode == 201 || response.statusCode == 204) {
+    if (response.statusCode == 200 ||
+        response.statusCode == 201 ||
+        response.statusCode == 204) {
       return;
     }
 
     if (response.statusCode == 401) {
       clearTokenCache();
       throw Exception('Niste autorizovani');
+    }
+
+    Object? errorData;
+    try {
+      errorData = jsonDecode(response.body);
+    } on FormatException {
+      errorData = null;
+    }
+    if (errorData is Map<String, dynamic>) {
+      final message = errorData['message'] ?? errorData['title'];
+      if (message is String && message.isNotEmpty) {
+        throw Exception(message);
+      }
+
+      final errors = errorData['errors'];
+      if (errors is List && errors.isNotEmpty) {
+        throw Exception(errors.join('\n'));
+      }
     }
 
     throw Exception('Greška: ${response.statusCode}');
@@ -234,14 +286,48 @@ class BaseApiService {
     final uri = Uri.parse('${ApiConstants.apiUrl}$endpoint');
     _logRequest('PUT', uri.toString(), body: body);
 
-    final response = await http.put(
-      uri,
-      headers: _getHeaders(token: token),
-      body: jsonEncode(body),
-    ).timeout(_timeout);
+    final response = await http
+        .put(
+          uri,
+          headers: _getHeaders(token: token),
+          body: jsonEncode(body),
+        )
+        .timeout(_timeout);
 
     _logResponse(response);
     return _handleResponse<T>(response, fromJson);
+  }
+
+  Future<void> putVoid(
+    String endpoint, {
+    required Map<String, dynamic> body,
+  }) async {
+    final token = await _getToken();
+    if (token == null) {
+      throw Exception('Token nije pronaden');
+    }
+
+    final uri = Uri.parse('${ApiConstants.apiUrl}$endpoint');
+    _logRequest('PUT', uri.toString(), body: body);
+
+    final response = await http
+        .put(
+          uri,
+          headers: _getHeaders(token: token),
+          body: jsonEncode(body),
+        )
+        .timeout(_timeout);
+
+    _logResponse(response);
+
+    if (response.statusCode == 200 || response.statusCode == 204) return;
+    if (response.statusCode == 401) {
+      clearTokenCache();
+      throw Exception('Niste autorizovani');
+    }
+    throw Exception(
+      _responseErrorMessage(response) ?? 'Greška: ${response.statusCode}',
+    );
   }
 
   Future<void> delete(String endpoint) async {
@@ -253,13 +339,12 @@ class BaseApiService {
     final uri = Uri.parse('${ApiConstants.apiUrl}$endpoint');
     _logRequest('DELETE', uri.toString());
 
-    final response = await http.delete(
-      uri,
-      headers: _getHeaders(token: token),
-    ).timeout(_timeout);
+    final response = await http
+        .delete(uri, headers: _getHeaders(token: token))
+        .timeout(_timeout);
 
     _logResponse(response);
-    
+
     if (response.statusCode != 200 && response.statusCode != 204) {
       throw Exception('Brisanje nije uspjelo: ${response.statusCode}');
     }
@@ -281,15 +366,19 @@ class BaseApiService {
     final uri = Uri.parse('${ApiConstants.apiUrl}$endpoint');
     _logRequest('PATCH', uri.toString(), body: body);
 
-    final response = await http.patch(
-      uri,
-      headers: _getHeaders(includeAuth: requiresAuth, token: token),
-      body: jsonEncode(body),
-    ).timeout(_timeout);
+    final response = await http
+        .patch(
+          uri,
+          headers: _getHeaders(includeAuth: requiresAuth, token: token),
+          body: jsonEncode(body),
+        )
+        .timeout(_timeout);
 
     _logResponse(response);
 
-    if (response.statusCode == 200 || response.statusCode == 201 || response.statusCode == 204) {
+    if (response.statusCode == 200 ||
+        response.statusCode == 201 ||
+        response.statusCode == 204) {
       return;
     }
 
@@ -314,20 +403,12 @@ class BaseApiService {
       return fromJson(responseData);
     } else if (response.statusCode == 401) {
       clearTokenCache(); // Brišemo cached token
-      throw Exception('Niste autorizovani');
+      throw Exception(_responseErrorMessage(response) ?? 'Niste autorizovani');
     } else if (response.statusCode == 404) {
       throw Exception('Resurs nije pronađen');
     } else {
-      // Pokušaj da parsiraš error poruku iz backend-a
-      try {
-        final errorData = jsonDecode(response.body);
-        final message = errorData['message'] ?? errorData['title'];
-        if (message != null) {
-          throw Exception(message);
-        }
-      } catch (_) {
-        // Ako parsiranje ne uspije, koristi generičku poruku
-      }
+      final errorMessage = _responseErrorMessage(response);
+      if (errorMessage != null) throw Exception(errorMessage);
       throw Exception('Greška: ${response.statusCode}');
     }
   }

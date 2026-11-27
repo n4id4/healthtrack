@@ -37,4 +37,38 @@ class AuthService extends BaseApiService {
       body: {'currentPassword': currentPassword, 'newPassword': newPassword},
     );
   }
+
+  Future<void> requestPasswordChangeCode() async {
+    await postVoid('/Auth/change-password/request-code', body: {});
+  }
+
+  Future<void> confirmPasswordChange({
+    required String code,
+    required String newPassword,
+  }) async {
+    await postVoid(
+      '/Auth/change-password/confirm',
+      body: {'code': code, 'newPassword': newPassword},
+    );
+  }
+
+  Future<void> requestPasswordReset(String email) async {
+    await postVoid(
+      '/Auth/forgot-password',
+      body: {'email': email},
+      requiresAuth: false,
+    );
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    await postVoid(
+      '/Auth/reset-password',
+      body: {'email': email, 'code': code, 'newPassword': newPassword},
+      requiresAuth: false,
+    );
+  }
 }
