@@ -1,4 +1,4 @@
-using API;
+﻿using API;
 using Application.Services.Patient;
 using Domain.Entities;
 using API.Services;
@@ -61,6 +61,32 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();
 
+builder.Services.AddSingleton<HeartRiskModelLoader>();
+builder.Services.AddSingleton<HeartRiskPredictor>();
+
+builder.Services.AddSingleton<Microsoft.ML.ITransformer>(services =>
+{
+    var configuration = services.GetRequiredService<IConfiguration>();
+    var environment = services.GetRequiredService<IWebHostEnvironment>();
+
+    var configuredPath = configuration["HeartRisk:ModelPath"];
+
+    if (string.IsNullOrWhiteSpace(configuredPath))
+    {
+        throw new InvalidOperationException(
+            "Putanja do modela nije postavljena u HeartRisk:ModelPath."
+        );
+    }
+
+    var modelPath = Path.GetFullPath(
+        configuredPath,
+        environment.ContentRootPath
+    );
+
+    var loader = services.GetRequiredService<HeartRiskModelLoader>();
+    return loader.Load(modelPath);
+});
+
 builder.Services.AddHostedService<TherapyReminderService>();
 builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
 if (string.Equals(builder.Configuration["Email:Provider"], "Mailtrap", StringComparison.OrdinalIgnoreCase))
@@ -87,7 +113,8 @@ builder.Services.AddRateLimiter(options =>
 });
 
 // Configure AutoMapper
-builder.Services.AddAutoMapper(cfg => {
+builder.Services.AddAutoMapper(cfg =>
+{
     cfg.AddProfile<Application.Mappings.MappingProfile>();
 });
 
@@ -124,6 +151,11 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 builder.Services.AddTransient<IPatientService, PatientService>();
+builder.Services.AddScoped<HeartRiskPatientDataService>();
+builder.Services.AddScoped<HeartRiskInputPreparationService>();
+builder.Services.AddScoped<HeartRiskAssessmentService>();
+builder.Services.Configure<HeartRiskOptions>(builder.Configuration.GetSection("HeartRisk"));
+builder.Services.AddScoped<HeartRiskRecommendationService>();
 
 var app = builder.Build();
 
@@ -153,3 +185,4 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+

@@ -684,6 +684,9 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("HeartRiskEmailEnabled")
+                        .HasColumnType("bit");
+
                     b.HasDiscriminator().HasValue("Patient");
                 });
 
