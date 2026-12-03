@@ -9,7 +9,7 @@ import '../../models/patient_model.dart';
 import '../../services/patient_service.dart';
 
 class PatientManagementScreen extends StatefulWidget {
-  const PatientManagementScreen({Key? key}) : super(key: key);
+  const PatientManagementScreen({super.key});
 
   @override
   State<PatientManagementScreen> createState() =>

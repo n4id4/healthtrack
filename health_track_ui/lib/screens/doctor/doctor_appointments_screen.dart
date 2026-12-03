@@ -498,7 +498,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DropdownButtonFormField<String>(
-          value: selectedPatientExists ? _selectedPatientId : null,
+          initialValue: selectedPatientExists ? _selectedPatientId : null,
           hint: const Text('Odaberite pacijenta'),
           decoration: const InputDecoration(
             labelText: 'Odaberite pacijenta',
@@ -704,9 +704,6 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
     _hideInlineDetails();
 
     final overlayState = Overlay.of(context);
-    if (overlayState == null) {
-      return;
-    }
 
     final anchorRenderBox = anchorContext.findRenderObject() as RenderBox?;
     if (anchorRenderBox == null) {
@@ -1071,7 +1068,7 @@ class _DayHeader extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            '${day.day.toString().padLeft(2, '0')}',
+            day.day.toString().padLeft(2, '0'),
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,

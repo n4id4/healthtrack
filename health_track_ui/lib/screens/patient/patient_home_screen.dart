@@ -8,6 +8,7 @@ import '../../models/patient_parameter_reading_model.dart';
 import '../../services/patient_service.dart';
 import '../../utils/app_routes.dart';
 import 'parameter_detail_screen.dart';
+import 'heart_risk_screen.dart';
 import 'patient_appointments_screen.dart';
 import 'patient_journal_screen.dart';
 import 'patient_notifications_screen.dart';
@@ -247,14 +248,14 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
           _HomeSectionCard(
             icon: Icons.calendar_month_outlined,
             title: 'Sljedeći termin',
+            actionLabel: 'Otvori kalendar',
+            onAction: () => setState(() => _currentTabIndex = 3),
             child: nextAppointment.isEmpty
                 ? const Text(
                     'Nemate zakazanih budućih termina.',
                     style: TextStyle(color: Color(0xFF667085)),
                   )
                 : _AppointmentSummary(appointment: nextAppointment.first),
-            actionLabel: 'Otvori kalendar',
-            onAction: () => setState(() => _currentTabIndex = 3),
           ),
           const SizedBox(height: 14),
           const Text(
@@ -289,14 +290,28 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
           _HomeSectionCard(
             icon: Icons.insights_outlined,
             title: 'Zdravstveni pregled',
+            actionLabel: 'Pregledaj mjerenja',
+            onAction: () => setState(() => _currentTabIndex = 1),
             child: Text(
               _readings.isEmpty
                   ? 'Još nemate zabilježenih mjerenja.'
                   : 'Imate ${_readings.length} zabilježenih mjerenja.',
               style: const TextStyle(color: Color(0xFF667085)),
             ),
-            actionLabel: 'Pregledaj mjerenja',
-            onAction: () => setState(() => _currentTabIndex = 1),
+          ),
+          const SizedBox(height: 14),
+          _HomeSectionCard(
+            icon: Icons.favorite_outline,
+            title: 'Zdravlje srca',
+            actionLabel: 'Otvori procjenu',
+            onAction: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const HeartRiskScreen()),
+            ),
+            child: const Text(
+              'Istraživačka procjena desetogodišnjeg rizika od koronarne '
+              'bolesti srca.',
+              style: TextStyle(color: Color(0xFF667085)),
+            ),
           ),
         ],
       ),

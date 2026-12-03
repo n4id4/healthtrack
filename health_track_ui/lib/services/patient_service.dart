@@ -7,6 +7,7 @@ import '../enums/disease_type.dart';
 import '../models/appointment_model.dart';
 import '../models/doctor_option_model.dart';
 import '../models/notification_model.dart';
+import '../models/heart_risk_assessment_model.dart';
 import '../models/patient_parameter_reading_model.dart';
 import 'base_api_service.dart';
 
@@ -137,6 +138,27 @@ class PatientService extends BaseApiService {
       queryParameters: {'take': take.toString()},
       fromJson: (json) => NotificationModel.fromJson(json),
     );
+  }
+
+  Future<HeartRiskAssessmentModel> assessHeartRisk({
+    required bool hasKnownCoronaryDisease,
+  }) {
+    return post<HeartRiskAssessmentModel>(
+      '/heart-risk/assessment',
+      body: {'hasKnownCoronaryDisease': hasKnownCoronaryDisease},
+      fromJson: HeartRiskAssessmentModel.fromJson,
+    );
+  }
+
+  Future<bool> getHeartRiskEmailEnabled() {
+    return get<bool>(
+      '/heart-risk/email-preference',
+      fromJson: (json) => json['enabled'] as bool,
+    );
+  }
+
+  Future<void> setHeartRiskEmailEnabled(bool enabled) {
+    return putVoid('/heart-risk/email-preference', body: {'enabled': enabled});
   }
 
   Future<void> deletePatientNotification(int notificationId) async {

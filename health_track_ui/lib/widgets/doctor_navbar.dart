@@ -17,7 +17,7 @@ class DoctorNavBar extends StatelessWidget implements PreferredSizeWidget {
   static const double _navItemSpacing = 32.0;
   static const double _compactBreakpoint = 900.0;
 
-  const DoctorNavBar({Key? key, required this.currentPage}) : super(key: key);
+  const DoctorNavBar({super.key, required this.currentPage});
 
   @override
   Size get preferredSize => const Size.fromHeight(_navBarHeight);
@@ -299,11 +299,11 @@ class _NavItem extends StatelessWidget {
   final VoidCallback onTap;
 
   const _NavItem({
-    Key? key,
+    super.key,
     required this.title,
     required this.isActive,
     required this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

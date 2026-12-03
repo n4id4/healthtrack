@@ -60,7 +60,7 @@ class PatientMedicalInfoSection extends StatelessWidget {
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                   border: Border.all(
-                    color: AppColors.primary.withOpacity(0.45),
+                    color: AppColors.primary.withValues(alpha: 0.45),
                   ),
                 ),
                 child: Text(
@@ -121,7 +121,7 @@ class PatientMedicalInfoSection extends StatelessWidget {
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                   border: Border.all(
-                    color: AppColors.primary.withOpacity(0.45),
+                    color: AppColors.primary.withValues(alpha: 0.45),
                   ),
                 ),
                 child: Text(

@@ -207,7 +207,7 @@ class PatientPhysicalInfoSection extends StatelessWidget {
         // Krvna grupa
         FormLabel(text: l10n.bloodType),
         DropdownButtonFormField<String>(
-          value: normalizedBloodType,
+          initialValue: normalizedBloodType,
           decoration: _buildDropdownDecoration(l10n.selectBloodType),
           items: BloodType.values
               .map(
@@ -224,7 +224,7 @@ class PatientPhysicalInfoSection extends StatelessWidget {
         // Pol
         FormLabel(text: l10n.gender),
         DropdownButtonFormField<String>(
-          value: normalizedGender,
+          initialValue: normalizedGender,
           decoration: _buildDropdownDecoration(l10n.selectGender),
           items: [
             DropdownMenuItem(value: Gender.male.value, child: Text(l10n.male)),

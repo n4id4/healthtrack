@@ -4,7 +4,7 @@ import '../../models/patient_insert_request.dart';
 import '../../services/patient_service.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/breadcrumb_helpers.dart';
-import '../../widgets/breadcrumb.dart';
+import '../../widgets/breadcrumb.dart'; 
 import '../../widgets/doctor_navbar.dart';
 import '../../widgets/patient_basic_info_section.dart';
 import '../../widgets/patient_contact_section.dart';
@@ -91,7 +91,7 @@ class _AddPatientScreenState extends State<AddPatientScreen> {
     if (_selectedDateOfBirth == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context)!.selectDateOfBirth),
+          content: Text(AppLocalizations.of(context).selectDateOfBirth),
           backgroundColor: AppColors.error,
         ),
       );
@@ -133,7 +133,7 @@ class _AddPatientScreenState extends State<AddPatientScreen> {
       // Uspješno sačuvan, vrati se na patient management
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context)!.patientAddedSuccessfully),
+          content: Text(AppLocalizations.of(context).patientAddedSuccessfully),
           backgroundColor: AppColors.success,
         ),
       );
@@ -149,7 +149,7 @@ class _AddPatientScreenState extends State<AddPatientScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       backgroundColor: AppColors.background,

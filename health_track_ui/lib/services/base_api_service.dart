@@ -59,7 +59,8 @@ class BaseApiService {
       final errorData = jsonDecode(response.body);
       if (errorData is! Map<String, dynamic>) return null;
 
-      final message = errorData['message'] ?? errorData['title'];
+      final message =
+          errorData['message'] ?? errorData['detail'] ?? errorData['title'];
       if (message is String && message.isNotEmpty) return message;
 
       final errors = errorData['errors'];

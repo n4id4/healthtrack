@@ -331,7 +331,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen> {
             ),
           if (_showFreeTerms) ...[
             DropdownButtonFormField<String>(
-              value: _selectedDoctorId,
+              initialValue: _selectedDoctorId,
               decoration: InputDecoration(
                 filled: true,
                 fillColor: const Color(0xFF2F9CFF),
