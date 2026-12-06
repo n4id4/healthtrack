@@ -123,5 +123,6 @@
   "nextAppointment": "Naredni zakazan termin",
   "active": "Aktivan",
   "save": "Sačuvaj",
-  "patientAddedSuccessfully": "Pacijent uspješno dodat"
+  "patientAddedSuccessfully": "Pacijent uspješno dodat",
+  "profileUpdated": "Podaci profila su uspješno sačuvani."
 }

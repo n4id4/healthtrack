@@ -356,6 +356,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get save => 'Save';
 
   @override
+  String get profileUpdated => 'Profile information saved successfully.';
+
+  @override
   String get selectBloodType => 'Select blood type';
 
   @override

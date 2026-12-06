@@ -13,7 +13,7 @@ import 'patient_appointments_screen.dart';
 import 'patient_journal_screen.dart';
 import 'patient_notifications_screen.dart';
 import 'patient_therapies_screen.dart';
-import '../doctor/doctor_settings_screen.dart';
+import 'patient_profile_settings_screen.dart';
 import '../../widgets/language_switcher.dart';
 
 class PatientHomeScreen extends StatefulWidget {
@@ -131,7 +131,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         const PatientAppointmentsScreen(),
         _buildRecordsTab(context),
         const PatientNotificationsScreen(),
-        const DoctorSettingsScreen(embedded: true),
+        const PatientProfileSettingsScreen(),
       ],
     );
 

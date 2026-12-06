@@ -19,6 +19,68 @@ namespace API.Controllers
             _patientService = service;
         }
 
+        [HttpGet("me/profile")]
+        [Authorize(Roles = "Patient")]
+        public IActionResult GetMyProfile()
+        {
+            var patientId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(patientId))
+            {
+                return Unauthorized(new { message = "Pacijent nije autentifikovan" });
+            }
+
+            var patient = _patientService.GetPatientProfile(patientId);
+            return patient == null ? NotFound() : Ok(patient);
+        }
+
+        [HttpPut("me/profile")]
+        [Authorize(Roles = "Patient")]
+        public IActionResult UpdateMyProfile([FromBody] PatientUpdateRequest request)
+        {
+            var patientId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(patientId))
+            {
+                return Unauthorized(new { message = "Pacijent nije autentifikovan" });
+            }
+
+            var patient = _patientService.GetPatientProfile(patientId);
+            if (patient == null)
+            {
+                return NotFound();
+            }
+
+            request.IsActive = patient.IsActive;
+            return Ok(_patientService.Update(patientId, request));
+        }
+
+        [HttpGet("me/doctor-profile")]
+        [Authorize(Roles = "Doctor")]
+        public IActionResult GetMyDoctorProfile()
+        {
+            var doctorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(doctorId))
+            {
+                return Unauthorized(new { message = "Doktor nije autentifikovan" });
+            }
+
+            var doctor = _patientService.GetDoctorProfile(doctorId);
+            return doctor == null ? NotFound() : Ok(doctor);
+        }
+
+        [HttpPut("me/doctor-profile")]
+        [Authorize(Roles = "Doctor")]
+        public IActionResult UpdateMyDoctorProfile(
+            [FromBody] DoctorProfileUpdateRequest request)
+        {
+            var doctorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(doctorId))
+            {
+                return Unauthorized(new { message = "Doktor nije autentifikovan" });
+            }
+
+            return Ok(_patientService.UpdateDoctorProfile(doctorId, request));
+        }
+
         [HttpPost("{id}/Diagnosis")]
         public IActionResult AddDiagnosis(string id, [FromBody] DiagnosisInsertRequest request)
         {

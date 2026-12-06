@@ -13,18 +13,15 @@ namespace API.Controllers;
 [Authorize(Roles = "Patient")]
 public class HeartRiskController : ControllerBase
 {
-    private readonly IWebHostEnvironment _environment;
     private readonly ApplicationDbContext _db;
 
-    public HeartRiskController(IWebHostEnvironment environment, ApplicationDbContext db)
+    public HeartRiskController(ApplicationDbContext db)
     {
-        _environment = environment;
         _db = db;
     }
 
     /// <summary>
-    /// Creates an experimental assessment for the logged-in patient.
-    /// Available only in the Development environment.
+    /// Creates a research-prototype assessment for the logged-in patient.
     /// </summary>
     [HttpPost("assessment")]
     [ProducesResponseType(
@@ -39,9 +36,6 @@ public class HeartRiskController : ControllerBase
         [FromBody] CreateHeartRiskAssessmentRequest request,
         CancellationToken cancellationToken)
     {
-        if (!_environment.IsDevelopment())
-            return NotFound();
-
         var patientId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (string.IsNullOrWhiteSpace(patientId))
@@ -134,4 +128,5 @@ public class HeartRiskController : ControllerBase
             : null;
     }
 }
+
 

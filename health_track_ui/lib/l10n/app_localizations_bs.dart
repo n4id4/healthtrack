@@ -356,6 +356,9 @@ class AppLocalizationsBs extends AppLocalizations {
   String get save => 'Sačuvaj';
 
   @override
+  String get profileUpdated => 'Podaci profila su uspješno sačuvani.';
+
+  @override
   String get selectBloodType => 'Izaberite krvnu grupu';
 
   @override

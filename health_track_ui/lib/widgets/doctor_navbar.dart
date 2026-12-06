@@ -236,7 +236,7 @@ class DoctorNavBar extends StatelessWidget implements PreferredSizeWidget {
             ],
           ),
           onTap: () {
-            // TODO: Navigate to profile
+            Navigator.pushNamed(context, AppRoutes.doctorProfile);
           },
         ),
         PopupMenuItem<void>(

@@ -12,6 +12,9 @@ namespace Application.Services.Patient
 {
     public interface IPatientService : ICRUDService<PatientModel, PatientSearchObject, PatientInsertRequest, PatientUpdateRequest, string>
     {
+        PatientModel? GetPatientProfile(string patientId);
+        DoctorProfileModel? GetDoctorProfile(string doctorId);
+        DoctorProfileModel UpdateDoctorProfile(string doctorId, DoctorProfileUpdateRequest request);
         void AddDiagnosis(string patientId, DiagnosisInsertRequest request);
         List<DiagnosisModel> GetDiagnoses(string patientId);
         void SetDiagnosisActive(string patientId, int diagnosisId, bool isActive);

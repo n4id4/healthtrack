@@ -2,10 +2,20 @@
 using Microsoft.ML;
 using HealthTrack.ML;
 
+// Model se čuva u ModelArtifacts folderu projekta, a ne u bin\Debug.
+var projectDirectory = new DirectoryInfo(AppContext.BaseDirectory);
+while (projectDirectory is not null && !projectDirectory.GetFiles("*.csproj").Any())
+    projectDirectory = projectDirectory.Parent;
+
+var artifactsDirectory = Path.Combine(
+    projectDirectory?.FullName ?? Directory.GetCurrentDirectory(),
+    "ModelArtifacts"
+);
+Directory.CreateDirectory(artifactsDirectory);
+
 if (args.Contains("--provjeri-model"))
 {
-   var modelPathCheck =
-    @"C:\Users\Anmite\Desktop\heallthtrack\healthtrack\HealthTrack.ModelTrainer\ModelArtifacts\heart-risk-model.zip";
+   var modelPathCheck = Path.Combine(artifactsDirectory, "heart-risk-model.zip");
 
     if (!File.Exists(modelPathCheck))
     {
@@ -344,7 +354,7 @@ Console.WriteLine($"Brier modela: {testBrier:F4}");
 
 // Sačuvaj istrenirani model zajedno s pripremom ulaznih podataka.
 var modelPath = Path.Combine(
-    AppContext.BaseDirectory,
+    artifactsDirectory,
     "heart-risk-model.zip"
 );
 

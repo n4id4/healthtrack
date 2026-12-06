@@ -164,6 +164,7 @@ abstract class AppLocalizations {
   String get patientDeactivatedSuccessfully;
   String get patientActivatedSuccessfully;
   String get save;
+  String get profileUpdated;
 
   String get parameterOverview;
   String get lastUpdated;

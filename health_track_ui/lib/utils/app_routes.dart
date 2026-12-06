@@ -22,6 +22,7 @@ class AppRoutes {
   static const String doctorReports = '/doctor-reports';
   static const String doctorJournal = '/doctor-journal';
   static const String doctorSettings = '/doctor-settings';
+  static const String doctorProfile = '/doctor-profile';
 
   // Patient routes
   static const String patientHome = '/patient-home';

@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../models/user_model.dart';
@@ -26,11 +26,11 @@ class AuthProvider extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       final userJson = prefs.getString('user');
-      
+
       if (userJson != null) {
         final userData = jsonDecode(userJson);
         final user = UserModel.fromJson(userData);
-        
+
         // Provjeri da li je token istekao
         if (user.expiresAt.isAfter(DateTime.now())) {
           _currentUser = user;
@@ -71,10 +71,10 @@ class AuthProvider extends ChangeNotifier {
     try {
       final request = LoginRequest(email: email, password: password);
       final user = await _authService.login(request);
-      
+
       _currentUser = user;
       await _saveUserToStorage(user);
-      
+
       _isLoading = false;
       notifyListeners();
       return true;
@@ -93,10 +93,10 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       final user = await _authService.register(request);
-      
+
       _currentUser = user;
       await _saveUserToStorage(user);
-      
+
       _isLoading = false;
       notifyListeners();
       return true;
@@ -108,6 +108,29 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> updateCurrentUserName({
+    required String firstName,
+    required String lastName,
+    String? specialization,
+  }) async {
+    final currentUser = _currentUser;
+    if (currentUser == null) return;
+
+    final updatedUser = UserModel(
+      userId: currentUser.userId,
+      email: currentUser.email,
+      firstName: firstName,
+      lastName: lastName,
+      role: currentUser.role,
+      specialization: specialization ?? currentUser.specialization,
+      token: currentUser.token,
+      expiresAt: currentUser.expiresAt,
+    );
+    _currentUser = updatedUser;
+    await _saveUserToStorage(updatedUser);
+    notifyListeners();
+  }
+
   Future<void> logout() async {
     _isLoading = true;
     notifyListeners();
@@ -115,11 +138,11 @@ class AuthProvider extends ChangeNotifier {
     try {
       await _authService.logout();
       await _clearStorage();
-      
+
       // Očisti cached token iz BaseApiService
       final baseService = BaseApiService();
       baseService.clearTokenCache();
-      
+
       _currentUser = null;
       _errorMessage = null;
       _isLoading = false;

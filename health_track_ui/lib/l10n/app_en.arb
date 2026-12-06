@@ -123,5 +123,6 @@
   "nextAppointment": "Next Appointment",
   "active": "Active",
   "save": "Save",
-  "patientAddedSuccessfully": "Patient added successfully"
+  "patientAddedSuccessfully": "Patient added successfully",
+  "profileUpdated": "Profile information saved successfully."
 }

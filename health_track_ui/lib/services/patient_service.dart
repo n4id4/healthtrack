@@ -1,4 +1,7 @@
 import '../models/patient_model.dart';
+import '../models/doctor_profile_model.dart';
+import '../models/doctor_profile_update_request.dart';
+import '../models/patient_update_request.dart';
 import '../models/patient_insert_request.dart';
 import '../models/diagnosis_model.dart';
 import '../models/therapy_model.dart';
@@ -34,6 +37,38 @@ class PatientService extends BaseApiService {
     return get<PatientModel>(
       '/Patient/$id',
       fromJson: (json) => PatientModel.fromJson(json),
+    );
+  }
+
+  Future<PatientModel> getMyProfile() async {
+    return get<PatientModel>(
+      '/Patient/me/profile',
+      fromJson: (json) => PatientModel.fromJson(json),
+    );
+  }
+
+  Future<PatientModel> updateMyProfile(PatientUpdateRequest request) async {
+    return put<PatientModel>(
+      '/Patient/me/profile',
+      body: request.toJson(),
+      fromJson: (json) => PatientModel.fromJson(json),
+    );
+  }
+
+  Future<DoctorProfileModel> getMyDoctorProfile() async {
+    return get<DoctorProfileModel>(
+      '/Patient/me/doctor-profile',
+      fromJson: DoctorProfileModel.fromJson,
+    );
+  }
+
+  Future<DoctorProfileModel> updateMyDoctorProfile(
+    DoctorProfileUpdateRequest request,
+  ) async {
+    return put<DoctorProfileModel>(
+      '/Patient/me/doctor-profile',
+      body: request.toJson(),
+      fromJson: DoctorProfileModel.fromJson,
     );
   }
 
