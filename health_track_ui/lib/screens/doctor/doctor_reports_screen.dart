@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../models/patient_model.dart';
 import '../../models/patient_parameter_reading_model.dart';
 import '../../services/patient_service.dart';
 import '../../utils/app_theme.dart';
+import '../../utils/report_exporter.dart';
 import '../../widgets/doctor_navbar.dart';
 
 class _ReportParameter {
@@ -142,6 +144,94 @@ class _DoctorReportsScreenState extends State<DoctorReportsScreen> {
       if (patient.id == _selectedPatientId) return patient;
     }
     return null;
+  }
+
+  bool get _canExport =>
+      !_loadingReadings &&
+      _selectedPatient != null &&
+      _selectedParameters.isNotEmpty;
+
+  String get _periodLabel => switch (_period) {
+    'week' => 'Sedmica',
+    'month' => 'Mjesec',
+    'year' => 'Godina',
+    _ => 'Sve vrijeme',
+  };
+
+  Future<void> _export(String format) async {
+    final patient = _selectedPatient;
+    if (patient == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+
+    try {
+      final data = ReportData(
+        patientName: patient.fullName,
+        periodLabel: _periodLabel,
+        generatedAt: DateTime.now(),
+        sections: _reportParameters
+            .where((p) => _selectedParameters.contains(p.key))
+            .map((p) {
+              final readings =
+                  _readings[p.key] ?? const <PatientParameterReadingModel>[];
+              List<ReportRow> rowsFor(bool Function(String key) match) =>
+                  readings
+                      .where((r) => match(r.parameterKey))
+                      .map((r) => ReportRow(r.recordedAt, r.value))
+                      .toList()
+                    ..sort((a, b) => a.recordedAt.compareTo(b.recordedAt));
+              final series = p.key == 'blood_pressure'
+                  ? [
+                      ReportSeries(
+                        'Sistolički',
+                        0xFF1976D2,
+                        rowsFor((k) => k == 'blood_pressure_systolic'),
+                      ),
+                      ReportSeries(
+                        'Dijastolički',
+                        0xFF40A3E8,
+                        rowsFor((k) => k == 'blood_pressure_diastolic'),
+                      ),
+                    ]
+                  : [
+                      ReportSeries(
+                        p.title,
+                        p.color.toARGB32(),
+                        rowsFor((_) => true),
+                      ),
+                    ];
+              return ReportSection(
+                title: p.title,
+                unit: p.unit,
+                series: series,
+                error: _parameterErrors[p.key],
+              );
+            })
+            .toList(),
+      );
+
+      final bytes = format == 'pdf'
+          ? await ReportExporter.buildPdf(data)
+          : await ReportExporter.buildDocx(data);
+      final stamp = DateFormat('yyyyMMdd_HHmm').format(DateTime.now());
+      final safeName = patient.fullName.replaceAll(RegExp(r'\s+'), '_');
+      final path = await ReportExporter.save(
+        bytes,
+        'Izvjestaj_${safeName}_$stamp.$format',
+      );
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text('Izvještaj je spremljen: $path')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Export nije uspio: ${e.toString().replaceAll('Exception: ', '')}',
+          ),
+        ),
+      );
+    }
   }
 
   void _toggleParameter(String key) {
@@ -356,6 +446,16 @@ class _DoctorReportsScreenState extends State<DoctorReportsScreen> {
                 _loadReadings();
               },
             ),
+          ),
+          OutlinedButton.icon(
+            onPressed: _canExport ? () => _export('pdf') : null,
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            label: const Text('Export PDF'),
+          ),
+          OutlinedButton.icon(
+            onPressed: _canExport ? () => _export('docx') : null,
+            icon: const Icon(Icons.description_outlined),
+            label: const Text('Export DOCX'),
           ),
         ],
       ),
