@@ -156,6 +156,7 @@ builder.Services.AddScoped<HeartRiskInputPreparationService>();
 builder.Services.AddScoped<HeartRiskAssessmentService>();
 builder.Services.Configure<HeartRiskOptions>(builder.Configuration.GetSection("HeartRisk"));
 builder.Services.AddScoped<HeartRiskRecommendationService>();
+builder.Services.AddScoped<AppointmentReminderService>();
 
 var app = builder.Build();
 

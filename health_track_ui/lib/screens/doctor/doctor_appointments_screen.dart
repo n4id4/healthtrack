@@ -1370,14 +1370,7 @@ class _AppointmentInlineDetailsCardState
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                onPressed: () {
-                  widget.onClose();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Podsjetnik je uspješno poslan.'),
-                    ),
-                  );
-                },
+                onPressed: () => _sendReminder(widget.onClose),
                 child: const Text(
                   'POŠALJI PODSJETNIK',
                   style: TextStyle(
@@ -1392,6 +1385,28 @@ class _AppointmentInlineDetailsCardState
         ),
       ),
     );
+  }
+
+  Future<void> _sendReminder(VoidCallback close) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await PatientService().sendAppointmentReminder(
+        widget.appointment.id,
+        message: _messageController.text,
+        sendEmail: _sendEmail,
+      );
+      close();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Podsjetnik je uspješno poslan.')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceAll('Exception: ', '')),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
   }
 
   String _formatDateAndRange(DateTime value) {
@@ -1570,14 +1585,8 @@ class _AppointmentDetailsPopupState extends State<_AppointmentDetailsPopup> {
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Podsjetnik je uspješno poslan.'),
-                    ),
-                  );
-                },
+                onPressed: () =>
+                    _sendReminder(() => Navigator.of(context).pop()),
                 child: const Text(
                   'POŠALJI PODSJETNIK',
                   style: TextStyle(
@@ -1592,6 +1601,28 @@ class _AppointmentDetailsPopupState extends State<_AppointmentDetailsPopup> {
         ),
       ),
     );
+  }
+
+  Future<void> _sendReminder(VoidCallback close) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await PatientService().sendAppointmentReminder(
+        widget.appointment.id,
+        message: _messageController.text,
+        sendEmail: _sendEmail,
+      );
+      close();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Podsjetnik je uspješno poslan.')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceAll('Exception: ', '')),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
   }
 
   String _formatDateAndRange(DateTime value) {

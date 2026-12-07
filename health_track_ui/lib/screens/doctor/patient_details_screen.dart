@@ -612,40 +612,13 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
   }
 
   Future<void> _addTherapy() async {
-    final therapy = _therapyController.text.trim();
-    if (therapy.isEmpty) {
-      return;
-    }
-
-    try {
-      await _patientService.addTherapy(widget.patientId, therapy);
-      final updatedTherapies = await _patientService.getTherapies(
-        widget.patientId,
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        _therapies = updatedTherapies;
-      });
-
-      _therapyController.clear();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Terapija je uspješno sačuvana'),
-          backgroundColor: AppColors.success,
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString().replaceAll('Exception: ', '')),
-          backgroundColor: AppColors.error,
-        ),
-      );
-    }
+    final result = await _openTherapyTabDialog(
+      initialName: _therapyController.text.trim(),
+    );
+    if (result != true || !mounted) return;
+    _therapyController.clear();
+    final updated = await _patientService.getTherapies(widget.patientId);
+    if (mounted) setState(() => _therapies = updated);
   }
 
   @override
@@ -1319,9 +1292,12 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
     }
   }
 
-  Future<bool?> _openTherapyTabDialog({TherapyModel? existing}) async {
+  Future<bool?> _openTherapyTabDialog({
+    TherapyModel? existing,
+    String initialName = '',
+  }) async {
     final nameController = TextEditingController(
-      text: existing?.therapyName ?? '',
+      text: existing?.therapyName ?? initialName,
     );
     final instructionsController = TextEditingController(
       text: existing?.instructions ?? '',
@@ -1329,8 +1305,30 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
     final frequencyController = TextEditingController(
       text: existing?.frequency ?? '',
     );
+    final dosageController = TextEditingController(
+      text: existing?.dosage ?? '',
+    );
+    final medicationInfoController = TextEditingController(
+      text: existing?.medicationInfo ?? '',
+    );
+    final sideEffectsController = TextEditingController(
+      text: existing?.sideEffects ?? '',
+    );
+    final reminderTitleController = TextEditingController(
+      text: existing?.reminderTitle ?? '',
+    );
+    final reminderMessageController = TextEditingController(
+      text: existing?.reminderMessage ?? '',
+    );
+    String reminderTime = existing?.reminderTime ?? '';
+    bool reminderEmailEnabled = existing?.reminderEmailEnabled ?? false;
     DiseaseType diseaseType = existing?.diseaseType ?? DiseaseType.other;
     final isMobileLayout = MediaQuery.of(context).size.width < 900;
+
+    String? nullIfEmpty(String value) {
+      final trimmed = value.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
 
     final result = await showDialog<bool>(
       context: context,
@@ -1343,61 +1341,164 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
               title: Text(
                 existing == null ? 'Nova terapija' : 'Uredi terapiju',
               ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: nameController,
-                      decoration: const InputDecoration(
-                        labelText: 'Naziv terapije',
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: instructionsController,
-                      maxLines: 2,
-                      decoration: const InputDecoration(
-                        labelText: 'Instrukcije',
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: frequencyController,
-                      decoration: const InputDecoration(
-                        labelText: 'Učestalost (npr. 2 tablete dnevno)',
-                      ),
-                    ),
-                    if (isMobileLayout) ...[
-                      const SizedBox(height: 10),
-                      DropdownButtonFormField<DiseaseType>(
-                        initialValue: diseaseType,
+              content: SizedBox(
+                width: 480,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextField(
+                        controller: nameController,
                         decoration: const InputDecoration(
-                          labelText: 'Vrsta bolesti',
+                          labelText: 'Naziv terapije',
                         ),
-                        items: DiseaseType.values
-                            .map(
-                              (type) => DropdownMenuItem<DiseaseType>(
-                                value: type,
-                                child: Text(diseaseTypeLabel(type)),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: dosageController,
+                        decoration: const InputDecoration(
+                          labelText: 'Doza (npr. 10mg)',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: instructionsController,
+                        maxLines: 2,
+                        decoration: const InputDecoration(
+                          labelText: 'Instrukcije',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: frequencyController,
+                        decoration: const InputDecoration(
+                          labelText: 'Učestalost (npr. 2 tablete dnevno)',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: medicationInfoController,
+                        maxLines: 3,
+                        decoration: const InputDecoration(
+                          labelText: 'Informacije o lijeku',
+                          alignLabelWithHint: true,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: sideEffectsController,
+                        maxLines: 3,
+                        decoration: const InputDecoration(
+                          labelText: 'Nuspojave',
+                          alignLabelWithHint: true,
+                        ),
+                      ),
+                      if (isMobileLayout) ...[
+                        const SizedBox(height: 10),
+                        DropdownButtonFormField<DiseaseType>(
+                          initialValue: diseaseType,
+                          decoration: const InputDecoration(
+                            labelText: 'Vrsta bolesti',
+                          ),
+                          items: DiseaseType.values
+                              .map(
+                                (type) => DropdownMenuItem<DiseaseType>(
+                                  value: type,
+                                  child: Text(diseaseTypeLabel(type)),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) {
+                              diseaseType = value;
+                            }
+                          },
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Podsjetnik',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: reminderTitleController,
+                        decoration: const InputDecoration(labelText: 'Naslov'),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: reminderMessageController,
+                        maxLines: 2,
+                        decoration: const InputDecoration(labelText: 'Poruka'),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                final parts = reminderTime.split(':');
+                                final initial = parts.length == 2
+                                    ? TimeOfDay(
+                                        hour: int.tryParse(parts[0]) ?? 8,
+                                        minute: int.tryParse(parts[1]) ?? 0,
+                                      )
+                                    : const TimeOfDay(hour: 8, minute: 0);
+                                final picked = await showTimePicker(
+                                  context: context,
+                                  initialTime: initial,
+                                );
+                                if (picked != null) {
+                                  setDialogState(() {
+                                    reminderTime =
+                                        '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+                                  });
+                                }
+                              },
+                              icon: const Icon(Icons.access_time, size: 18),
+                              label: Text(
+                                reminderTime.isEmpty
+                                    ? 'Vrijeme (HH:MM)'
+                                    : reminderTime,
                               ),
-                            )
-                            .toList(),
-                        onChanged: (value) {
-                          if (value != null) {
-                            diseaseType = value;
-                          }
-                        },
+                            ),
+                          ),
+                          if (reminderTime.isNotEmpty)
+                            IconButton(
+                              tooltip: 'Ukloni vrijeme',
+                              onPressed: () =>
+                                  setDialogState(() => reminderTime = ''),
+                              icon: const Icon(Icons.close, size: 18),
+                            ),
+                        ],
                       ),
-                    ],
-                    if (error != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        error!,
-                        style: const TextStyle(color: Colors.red, fontSize: 12),
+                      CheckboxListTile(
+                        value: reminderEmailEnabled,
+                        onChanged: (value) => setDialogState(
+                          () => reminderEmailEnabled = value ?? false,
+                        ),
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: const Text('Pošalji podsjetnik emailom'),
                       ),
+                      if (error != null) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          error!,
+                          style: const TextStyle(
+                            color: Colors.red,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
               actions: [
@@ -1428,14 +1529,29 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
                                 widget.patientId,
                                 therapyName,
                                 diseaseType: diseaseType,
+                                dosage: nullIfEmpty(dosageController.text),
                                 instructions:
                                     instructionsController.text.trim().isEmpty
                                     ? null
                                     : instructionsController.text.trim(),
+                                medicationInfo: nullIfEmpty(
+                                  medicationInfoController.text,
+                                ),
+                                sideEffects: nullIfEmpty(
+                                  sideEffectsController.text,
+                                ),
                                 frequency:
                                     frequencyController.text.trim().isEmpty
                                     ? null
                                     : frequencyController.text.trim(),
+                                reminderTitle: nullIfEmpty(
+                                  reminderTitleController.text,
+                                ),
+                                reminderMessage: nullIfEmpty(
+                                  reminderMessageController.text,
+                                ),
+                                reminderTime: nullIfEmpty(reminderTime),
+                                reminderEmailEnabled: reminderEmailEnabled,
                               );
                             } else {
                               await _patientService.updateTherapy(
@@ -1443,10 +1559,15 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
                                 existing.id,
                                 therapyName: therapyName,
                                 diseaseType: diseaseType,
+                                dosage: nullIfEmpty(dosageController.text),
                                 instructions:
                                     instructionsController.text.trim().isEmpty
                                     ? null
                                     : instructionsController.text.trim(),
+                                medicationInfo: nullIfEmpty(
+                                  medicationInfoController.text,
+                                ),
+                                sideEffects: sideEffectsController.text.trim(),
                                 frequency:
                                     frequencyController.text.trim().isEmpty
                                     ? null
@@ -1454,6 +1575,14 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
                                 startDate: existing.startDate,
                                 endDate: existing.endDate,
                                 isActive: existing.isActive,
+                                reminderTitle: nullIfEmpty(
+                                  reminderTitleController.text,
+                                ),
+                                reminderMessage: nullIfEmpty(
+                                  reminderMessageController.text,
+                                ),
+                                reminderTime: nullIfEmpty(reminderTime),
+                                reminderEmailEnabled: reminderEmailEnabled,
                               );
                             }
                             if (context.mounted) {

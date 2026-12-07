@@ -338,6 +338,17 @@ class PatientService extends BaseApiService {
     await delete('/Patient/appointments/doctor/$appointmentId');
   }
 
+  Future<void> sendAppointmentReminder(
+    int appointmentId, {
+    String? message,
+    required bool sendEmail,
+  }) async {
+    await postVoid(
+      '/AppointmentReminders/$appointmentId',
+      body: {'message': message?.trim(), 'sendEmail': sendEmail},
+    );
+  }
+
   Future<void> cancelMyAppointment(int appointmentId) async {
     await delete('/Patient/appointments/$appointmentId');
   }
