@@ -211,10 +211,16 @@ namespace Application.Services.Patient
                     Name = normalizedTherapyName,
                     Description = NormalizeOptional(request.MedicationInfo),
                     Dosage = NormalizeOptional(request.Dosage),
+                    SideEffects = NormalizeOptional(request.SideEffects),
                     CreatedAt = DateTime.UtcNow,
                 };
 
                 dbContext.Medications.Add(medication);
+                dbContext.SaveChanges();
+            }
+            else if (request.SideEffects != null)
+            {
+                medication.SideEffects = NormalizeOptional(request.SideEffects);
                 dbContext.SaveChanges();
             }
 
@@ -260,6 +266,7 @@ namespace Application.Services.Patient
                         ? t.Instructions
                         : t.Medication!.Description,
                     MedicationInfo = t.MedicationInfo,
+                    SideEffects = t.Medication != null ? t.Medication.SideEffects : null,
                     ReminderTitle = t.ReminderTitle,
                     ReminderMessage = t.ReminderMessage,
                     ReminderTime = t.ReminderTime,
@@ -293,6 +300,7 @@ namespace Application.Services.Patient
                         ? t.Instructions
                         : t.Medication!.Description,
                     MedicationInfo = t.MedicationInfo,
+                    SideEffects = t.Medication != null ? t.Medication.SideEffects : null,
                     ReminderTitle = t.ReminderTitle,
                     ReminderMessage = t.ReminderMessage,
                     ReminderTime = t.ReminderTime,
@@ -381,11 +389,16 @@ namespace Application.Services.Patient
                     Name = normalizedTherapyName,
                     Description = NormalizeOptional(request.MedicationInfo),
                     Dosage = NormalizeOptional(request.Dosage),
+                    SideEffects = NormalizeOptional(request.SideEffects),
                     CreatedAt = DateTime.UtcNow,
                 };
 
                 dbContext.Medications.Add(medication);
                 dbContext.SaveChanges();
+            }
+            else if (request.SideEffects != null)
+            {
+                medication.SideEffects = NormalizeOptional(request.SideEffects);
             }
 
             therapy.MedicationId = medication.Id;
@@ -425,6 +438,7 @@ namespace Application.Services.Patient
                     ? therapy.Instructions
                     : medication.Description,
                 MedicationInfo = therapy.MedicationInfo,
+                SideEffects = medication.SideEffects,
                 ReminderTitle = therapy.ReminderTitle,
                 ReminderMessage = therapy.ReminderMessage,
                 ReminderTime = therapy.ReminderTime,

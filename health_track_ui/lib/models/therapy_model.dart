@@ -6,6 +6,7 @@ class TherapyModel {
   final String? dosage;
   final String? instructions;
   final String? medicationInfo;
+  final String? sideEffects;
   final String? frequency;
   final DateTime startDate;
   final DateTime? endDate;
@@ -24,6 +25,7 @@ class TherapyModel {
     this.dosage,
     this.instructions,
     this.medicationInfo,
+    this.sideEffects,
     this.frequency,
     required this.startDate,
     this.endDate,
@@ -62,6 +64,7 @@ class TherapyModel {
       dosage: dosage,
       instructions: instructions,
       medicationInfo: medicationInfo,
+      sideEffects: sideEffects,
       frequency: frequency,
       startDate: startDate,
       endDate: endDate,
@@ -83,6 +86,7 @@ class TherapyModel {
       dosage: json['dosage'],
       instructions: json['instructions'],
       medicationInfo: json['medicationInfo'],
+      sideEffects: json['sideEffects'],
       frequency: json['frequency'],
       startDate: DateTime.tryParse(json['startDate'] ?? '') ?? DateTime.now(),
       endDate: json['endDate'] != null

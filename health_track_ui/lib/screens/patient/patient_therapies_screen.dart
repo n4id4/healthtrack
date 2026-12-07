@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'medication_details_screen.dart';
 
 import '../../enums/disease_type.dart';
 import '../../l10n/app_localizations.dart';
@@ -250,27 +251,21 @@ class _PatientTherapiesScreenState extends State<PatientTherapiesScreen> {
                           children: [
                             const Divider(height: 1, color: Color(0xFFE8EEF5)),
                             const SizedBox(height: 8),
-                            if (therapy.medicationInfo?.trim().isNotEmpty ==
-                                true) ...[
-                              const Text(
-                                'Informacije o lijeku',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Color(0xFF111827),
-                                  fontWeight: FontWeight.w800,
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: OutlinedButton.icon(
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => MedicationDetailsScreen(
+                                      therapy: therapy,
+                                    ),
+                                  ),
                                 ),
+                                icon: const Icon(Icons.medication_outlined),
+                                label: const Text('Informacije o lijeku'),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                therapy.medicationInfo!,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  height: 1.3,
-                                  color: Color(0xFF454D57),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                            ],
+                            ),
+                            const SizedBox(height: 8),
                             _TherapyReminderEditor(
                               key: ValueKey('reminder-${therapy.id}'),
                               therapy: therapy,

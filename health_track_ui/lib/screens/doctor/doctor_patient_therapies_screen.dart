@@ -144,6 +144,9 @@ class _DoctorPatientTherapiesScreenState
     final medicationInfoController = TextEditingController(
       text: existing?.medicationInfo ?? '',
     );
+    final sideEffectsController = TextEditingController(
+      text: existing?.sideEffects ?? '',
+    );
     final reminderTitleController = TextEditingController(
       text: existing?.reminderTitle ?? '',
     );
@@ -213,6 +216,15 @@ class _DoctorPatientTherapiesScreenState
                         maxLines: 4,
                         decoration: const InputDecoration(
                           labelText: 'Informacije o lijeku',
+                          alignLabelWithHint: true,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: sideEffectsController,
+                        maxLines: 3,
+                        decoration: const InputDecoration(
+                          labelText: 'Nuspojave',
                           alignLabelWithHint: true,
                         ),
                       ),
@@ -373,6 +385,9 @@ class _DoctorPatientTherapiesScreenState
                                 dosage: dosage,
                                 instructions: instructions,
                                 medicationInfo: medicationInfo,
+                                sideEffects: nullIfEmpty(
+                                  sideEffectsController.text,
+                                ),
                                 frequency: frequency,
                                 reminderTitle: title,
                                 reminderMessage: message,
@@ -388,6 +403,7 @@ class _DoctorPatientTherapiesScreenState
                                 dosage: dosage,
                                 instructions: instructions,
                                 medicationInfo: medicationInfo,
+                                sideEffects: sideEffectsController.text.trim(),
                                 frequency: frequency,
                                 startDate: existing.startDate,
                                 endDate: existing.endDate,
@@ -434,6 +450,7 @@ class _DoctorPatientTherapiesScreenState
 
     return result;
   }
+
   @override
   Widget build(BuildContext context) {
     final isMobileLayout = MediaQuery.of(context).size.width < 900;
