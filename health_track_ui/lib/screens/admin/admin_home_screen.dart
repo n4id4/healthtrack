@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../utils/app_routes.dart';
 import '../../widgets/language_switcher.dart';
 import '../../utils/app_theme.dart';
+import 'admin_users_screen.dart';
 
 class AdminHomeScreen extends StatelessWidget {
   const AdminHomeScreen({super.key});
@@ -90,60 +91,60 @@ class AdminHomeScreen extends StatelessWidget {
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 16),
-            Expanded(
-              child: GridView.count(
-                crossAxisCount: 2,
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Row(
                 children: [
-                  _buildMenuCard(
+                  _squareCard(
                     context,
-                    icon: Icons.people,
-                    title: l10n.users,
-                    subtitle: l10n.usersManagement,
-                    onTap: () {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(l10n.comingSoon)));
-                    },
+                    Icons.people,
+                    l10n.users,
+                    l10n.usersManagement,
+                    const AdminUsersScreen(),
                   ),
-                  _buildMenuCard(
+                  const SizedBox(width: 16),
+                  _squareCard(
                     context,
-                    icon: Icons.medical_services,
-                    title: l10n.doctors,
-                    subtitle: l10n.doctorsManagement,
-                    onTap: () {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(l10n.comingSoon)));
-                    },
+                    Icons.medical_services,
+                    l10n.doctors,
+                    l10n.doctorsManagement,
+                    const AdminUsersScreen(initialRole: 'Doctor'),
                   ),
-                  _buildMenuCard(
+                  const SizedBox(width: 16),
+                  _squareCard(
                     context,
-                    icon: Icons.person,
-                    title: l10n.patients,
-                    subtitle: l10n.patientsManagement,
-                    onTap: () {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(l10n.comingSoon)));
-                    },
-                  ),
-                  _buildMenuCard(
-                    context,
-                    icon: Icons.settings,
-                    title: l10n.settings,
-                    subtitle: l10n.systemSettings,
-                    onTap: () {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(l10n.comingSoon)));
-                    },
+                    Icons.person,
+                    l10n.patients,
+                    l10n.patientsManagement,
+                    const AdminUsersScreen(initialRole: 'Patient'),
                   ),
                 ],
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _squareCard(
+    BuildContext context,
+    IconData icon,
+    String title,
+    String subtitle,
+    Widget target,
+  ) {
+    return Expanded(
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: _buildMenuCard(
+          context,
+          icon: icon,
+          title: title,
+          subtitle: subtitle,
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => target)),
         ),
       ),
     );

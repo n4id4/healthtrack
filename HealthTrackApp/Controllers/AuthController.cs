@@ -167,6 +167,12 @@ namespace API.Controllers
                 return Unauthorized(new { Message = "Neispravni kredencijali" });
             }
 
+            if (!user.IsActive)
+            {
+                _logger.LogWarning("Login rejected because account {UserId} is deactivated.", user.Id);
+                return Unauthorized(new { Message = "Nalog je deaktiviran. Obratite se administratoru." });
+            }
+
             var result = await _signInManager.CheckPasswordSignInAsync(user, model.Password, false);
 
             if (!result.Succeeded)
@@ -221,7 +227,7 @@ namespace API.Controllers
 
             return Ok(new AuthResponseDto
             {
-                Token = string.Empty, // Token nije potreban jer korisnik ve? ima token
+                Token = string.Empty, // Token nije potreban jer korisnik vec ima token
                 UserId = user.Id,
                 Email = user.Email!,
                 FirstName = user.FirstName,
