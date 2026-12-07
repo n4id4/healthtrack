@@ -1,0 +1,26 @@
+@baseUrl = http://localhost:5183
+@doctorToken = replace-with-doctor-jwt
+@patientToken = replace-with-patient-jwt
+
+### Get the signed-in doctor's profile
+GET {{baseUrl}}/api/Doctor/me/profile
+Authorization: Bearer {{doctorToken}}
+
+### Update the signed-in doctor's profile
+PUT {{baseUrl}}/api/Doctor/me/profile
+Authorization: Bearer {{doctorToken}}
+Content-Type: application/json
+
+{
+  "firstName": "Amna",
+  "lastName": "Hadzic",
+  "dateOfBirth": "1985-05-01T00:00:00",
+  "address": "Sarajevo",
+  "phoneNumber": "061234567",
+  "specialization": "Kardiologija",
+  "department": "Interna medicina"
+}
+
+### Patient access is forbidden
+GET {{baseUrl}}/api/Doctor/me/profile
+Authorization: Bearer {{patientToken}}

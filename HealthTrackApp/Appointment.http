@@ -1,0 +1,64 @@
+@baseUrl = http://localhost:5183
+@doctorToken = replace-with-doctor-jwt
+@patientToken = replace-with-patient-jwt
+@patientId = replace-with-patient-id
+@doctorId = replace-with-doctor-id
+@appointmentId = 1
+@date = 2027-05-01T00:00:00Z
+
+### List appointments for a patient
+GET {{baseUrl}}/api/Appointment/patients/{{patientId}}
+Authorization: Bearer {{doctorToken}}
+
+### Add an appointment as a doctor
+POST {{baseUrl}}/api/Appointment/patients/{{patientId}}
+Authorization: Bearer {{doctorToken}}
+Content-Type: application/json
+
+{
+  "appointmentDate": "2027-05-01T09:00:00Z",
+  "appointmentType": "Kontrola",
+  "location": "Ambulanta"
+}
+
+### Doctor's available slots for a patient
+GET {{baseUrl}}/api/Appointment/patients/{{patientId}}/available-slots?date={{date}}
+Authorization: Bearer {{doctorToken}}
+
+### List the doctor's appointments
+GET {{baseUrl}}/api/Appointment/doctor?from=2027-05-01T00:00:00Z&to=2027-05-02T00:00:00Z
+Authorization: Bearer {{doctorToken}}
+
+### List available doctors
+GET {{baseUrl}}/api/Appointment/doctors
+Authorization: Bearer {{patientToken}}
+
+### Get a doctor's free slots as a patient
+GET {{baseUrl}}/api/Appointment/free-slots?doctorId={{doctorId}}&date={{date}}
+Authorization: Bearer {{patientToken}}
+
+### Book as a patient
+POST {{baseUrl}}/api/Appointment/book
+Authorization: Bearer {{patientToken}}
+Content-Type: application/json
+
+{
+  "doctorId": "{{doctorId}}",
+  "appointmentDate": "2027-05-01T10:00:00Z",
+  "appointmentType": "Kontrola"
+}
+
+### Cancel as the doctor
+DELETE {{baseUrl}}/api/Appointment/doctor/{{appointmentId}}
+Authorization: Bearer {{doctorToken}}
+
+### Cancel as the patient
+DELETE {{baseUrl}}/api/Appointment/{{appointmentId}}
+Authorization: Bearer {{patientToken}}
+
+### Patient must specify the doctor for free slots
+GET {{baseUrl}}/api/Appointment/free-slots?date={{date}}
+Authorization: Bearer {{patientToken}}
+
+### Access without authentication
+GET {{baseUrl}}/api/Appointment/doctors

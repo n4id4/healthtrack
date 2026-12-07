@@ -1,0 +1,29 @@
+@baseUrl = http://localhost:5183
+@doctorToken = replace-with-doctor-jwt
+@patientToken = replace-with-patient-jwt
+@doctorNotificationId = 1
+@patientNotificationId = 2
+
+### Doctor's notifications
+GET {{baseUrl}}/api/Notification/doctor?take=10
+Authorization: Bearer {{doctorToken}}
+
+### Mark a doctor's notification as read
+PATCH {{baseUrl}}/api/Notification/doctor/{{doctorNotificationId}}/read
+Authorization: Bearer {{doctorToken}}
+
+### Patient's notifications
+GET {{baseUrl}}/api/Notification/patient?take=50
+Authorization: Bearer {{patientToken}}
+
+### Mark a patient's notification as read
+PATCH {{baseUrl}}/api/Notification/patient/{{patientNotificationId}}/read
+Authorization: Bearer {{patientToken}}
+
+### Dismiss a patient's notification
+DELETE {{baseUrl}}/api/Notification/patient/{{patientNotificationId}}
+Authorization: Bearer {{patientToken}}
+
+### Doctor's notifications are unavailable to patients
+GET {{baseUrl}}/api/Notification/doctor
+Authorization: Bearer {{patientToken}}

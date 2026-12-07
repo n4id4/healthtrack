@@ -1,0 +1,64 @@
+@baseUrl = http://localhost:5183
+@doctorToken = replace-with-doctor-jwt
+@patientToken = replace-with-patient-jwt
+@patientId = replace-with-patient-id
+@therapyId = 1
+
+### List a patient's therapies
+GET {{baseUrl}}/api/Therapy/patients/{{patientId}}
+Authorization: Bearer {{doctorToken}}
+
+### Add therapy
+POST {{baseUrl}}/api/Therapy/patients/{{patientId}}
+Authorization: Bearer {{doctorToken}}
+Content-Type: application/json
+
+{
+  "therapyName": "Example medication",
+  "dosage": "10 mg",
+  "frequency": "Once daily",
+  "isActive": true
+}
+
+### Update therapy
+PUT {{baseUrl}}/api/Therapy/patients/{{patientId}}/{{therapyId}}
+Authorization: Bearer {{doctorToken}}
+Content-Type: application/json
+
+{
+  "therapyName": "Example medication",
+  "dosage": "10 mg",
+  "frequency": "Once daily",
+  "isActive": true
+}
+
+### Patient's therapies
+GET {{baseUrl}}/api/Therapy/me
+Authorization: Bearer {{patientToken}}
+
+### Update reminder
+PUT {{baseUrl}}/api/Therapy/me/{{therapyId}}/reminder
+Authorization: Bearer {{patientToken}}
+Content-Type: application/json
+
+{
+  "enabled": true,
+  "time": "08:00",
+  "emailEnabled": false
+}
+
+### Mark therapy as taken
+POST {{baseUrl}}/api/Therapy/me/{{therapyId}}/taken
+Authorization: Bearer {{patientToken}}
+Content-Type: application/json
+
+{
+  "isTaken": true
+}
+
+### Delete therapy
+DELETE {{baseUrl}}/api/Therapy/patients/{{patientId}}/{{therapyId}}
+Authorization: Bearer {{doctorToken}}
+
+### Access without authentication
+GET {{baseUrl}}/api/Therapy/me

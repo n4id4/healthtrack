@@ -1,0 +1,28 @@
+@baseUrl = http://localhost:5183
+@token = replace-with-jwt
+@patientId = replace-with-patient-id
+@diagnosisId = 1
+
+### Get a patient's diagnoses
+GET {{baseUrl}}/api/Diagnosis/patients/{{patientId}}
+Authorization: Bearer {{token}}
+
+### Add a diagnosis
+POST {{baseUrl}}/api/Diagnosis/patients/{{patientId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "diagnosisName": "Hypertension",
+  "description": "Follow-up required",
+  "isActive": true
+}
+
+### Update diagnosis status (doctor)
+PATCH {{baseUrl}}/api/Diagnosis/patients/{{patientId}}/{{diagnosisId}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}

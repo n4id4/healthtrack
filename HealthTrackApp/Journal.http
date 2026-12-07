@@ -1,0 +1,27 @@
+@baseUrl = http://localhost:5183
+@patientToken = replace-with-patient-jwt
+@doctorToken = replace-with-doctor-jwt
+@entryId = 1
+
+### Patient's entries for a date
+GET {{baseUrl}}/api/Journal/me?date=2026-12-07
+Authorization: Bearer {{patientToken}}
+
+### Doctor's entries for today
+GET {{baseUrl}}/api/Journal/me
+Authorization: Bearer {{doctorToken}}
+
+### Add an entry (also works with a doctor token)
+POST {{baseUrl}}/api/Journal/me
+Authorization: Bearer {{patientToken}}
+Content-Type: application/json
+
+{
+  "category": "Nutrition",
+  "content": "Zdrav obrok",
+  "entryDate": "2026-12-07T12:00:00"
+}
+
+### Delete your own entry
+DELETE {{baseUrl}}/api/Journal/me/{{entryId}}
+Authorization: Bearer {{patientToken}}

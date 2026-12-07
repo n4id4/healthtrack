@@ -8,14 +8,14 @@ namespace API.Services;
 public class HeartRiskPatientDataService
 {
     private readonly UserManager<User> _userManager;
-    private readonly IPatientService _patientService;
+    private readonly IPatientParameterService _parameterService;
 
     public HeartRiskPatientDataService(
         UserManager<User> userManager,
-        IPatientService patientService)
+        IPatientParameterService parameterService)
     {
         _userManager = userManager;
-        _patientService = patientService;
+        _parameterService = parameterService;
     }
 
     public async Task<HeartRiskPatientData?> GetAsync(string patientId)
@@ -36,7 +36,7 @@ public class HeartRiskPatientDataService
         if (patient == null)
             return null;
 
-        var readings = _patientService.GetLatestParameterReadings(patientId);
+        var readings = _parameterService.GetLatestParameterReadings(patientId);
 
         return new HeartRiskPatientData
         {

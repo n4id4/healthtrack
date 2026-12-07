@@ -57,7 +57,7 @@ class PatientService extends BaseApiService {
 
   Future<DoctorProfileModel> getMyDoctorProfile() async {
     return get<DoctorProfileModel>(
-      '/Patient/me/doctor-profile',
+      '/Doctor/me/profile',
       fromJson: DoctorProfileModel.fromJson,
     );
   }
@@ -66,7 +66,7 @@ class PatientService extends BaseApiService {
     DoctorProfileUpdateRequest request,
   ) async {
     return put<DoctorProfileModel>(
-      '/Patient/me/doctor-profile',
+      '/Doctor/me/profile',
       body: request.toJson(),
       fromJson: DoctorProfileModel.fromJson,
     );
@@ -91,7 +91,7 @@ class PatientService extends BaseApiService {
     bool isActive = true,
   }) async {
     await postVoid(
-      '/Patient/$patientId/Diagnosis',
+      '/Diagnosis/patients/$patientId',
       body: {
         'diagnosisName': diagnosisText,
         'description': description,
@@ -107,14 +107,14 @@ class PatientService extends BaseApiService {
     bool isActive,
   ) async {
     await patchVoid(
-      '/Patient/$patientId/Diagnosis/$diagnosisId/status',
+      '/Diagnosis/patients/$patientId/$diagnosisId/status',
       body: {'isActive': isActive},
     );
   }
 
   Future<List<DiagnosisModel>> getDiagnoses(String patientId) async {
     return getList<DiagnosisModel>(
-      '/Patient/$patientId/Diagnosis',
+      '/Diagnosis/patients/$patientId',
       fromJson: (json) => DiagnosisModel.fromJson(json),
     );
   }
@@ -135,7 +135,7 @@ class PatientService extends BaseApiService {
     bool reminderEmailEnabled = false,
   }) async {
     await postVoid(
-      '/Patient/$patientId/Therapy',
+      '/Therapy/patients/$patientId',
       body: {
         'therapyName': therapyText,
         'diseaseType': diseaseTypeToApiValue(diseaseType),
@@ -155,14 +155,14 @@ class PatientService extends BaseApiService {
 
   Future<List<TherapyModel>> getTherapies(String patientId) async {
     return getList<TherapyModel>(
-      '/Patient/$patientId/Therapy',
+      '/Therapy/patients/$patientId',
       fromJson: (json) => TherapyModel.fromJson(json),
     );
   }
 
   Future<List<TherapyModel>> getMyTherapies() async {
     return getList<TherapyModel>(
-      '/Patient/me/therapies',
+      '/Therapy/me',
       fromJson: (json) => TherapyModel.fromJson(json),
     );
   }
@@ -171,7 +171,7 @@ class PatientService extends BaseApiService {
     int take = 50,
   }) async {
     return getList<NotificationModel>(
-      '/Patient/me/patient-notifications',
+      '/Notification/patient',
       queryParameters: {'take': take.toString()},
       fromJson: (json) => NotificationModel.fromJson(json),
     );
@@ -199,33 +199,30 @@ class PatientService extends BaseApiService {
   }
 
   Future<void> deletePatientNotification(int notificationId) async {
-    await delete('/Patient/me/patient-notifications/$notificationId');
+    await delete('/Notification/patient/$notificationId');
   }
 
   Future<void> markPatientNotificationAsRead(int notificationId) async {
-    await patchVoid(
-      '/Patient/me/patient-notifications/$notificationId/read',
-      body: {},
-    );
+    await patchVoid('/Notification/patient/$notificationId/read', body: {});
   }
 
   Future<List<JournalEntryModel>> getMyJournal(DateTime date) async {
     final day = DateTime(date.year, date.month, date.day);
     return getList<JournalEntryModel>(
-      '/Patient/me/journal?date=${day.toIso8601String()}',
+      '/Journal/me?date=${day.toIso8601String()}',
       fromJson: (json) => JournalEntryModel.fromJson(json),
     );
   }
 
   Future<void> addMyJournalEntry(String category, String content) async {
     await postVoid(
-      '/Patient/me/journal',
+      '/Journal/me',
       body: {'category': category, 'content': content},
     );
   }
 
   Future<void> deleteMyJournalEntry(int entryId) async {
-    await delete('/Patient/me/journal/$entryId');
+    await delete('/Journal/me/$entryId');
   }
 
   Future<void> updateMyTherapyReminder(
@@ -237,7 +234,7 @@ class PatientService extends BaseApiService {
     required bool emailEnabled,
   }) async {
     await putVoid(
-      '/Patient/me/therapies/$therapyId/reminder',
+      '/Therapy/me/$therapyId/reminder',
       body: {
         'enabled': enabled,
         'title': title,
@@ -249,10 +246,7 @@ class PatientService extends BaseApiService {
   }
 
   Future<void> markMyTherapyTaken(int therapyId, bool isTaken) async {
-    await postVoid(
-      '/Patient/me/therapies/$therapyId/taken',
-      body: {'isTaken': isTaken},
-    );
+    await postVoid('/Therapy/me/$therapyId/taken', body: {'isTaken': isTaken});
   }
 
   Future<TherapyModel> updateTherapy(
@@ -274,7 +268,7 @@ class PatientService extends BaseApiService {
     bool reminderEmailEnabled = false,
   }) async {
     return put<TherapyModel>(
-      '/Patient/$patientId/Therapy/$therapyId',
+      '/Therapy/patients/$patientId/$therapyId',
       body: {
         'therapyName': therapyName,
         'diseaseType': diseaseTypeToApiValue(diseaseType),
@@ -296,12 +290,12 @@ class PatientService extends BaseApiService {
   }
 
   Future<void> deleteTherapy(String patientId, int therapyId) async {
-    await delete('/Patient/$patientId/Therapy/$therapyId');
+    await delete('/Therapy/patients/$patientId/$therapyId');
   }
 
   Future<List<AppointmentModel>> getAppointments(String patientId) async {
     return getList<AppointmentModel>(
-      '/Patient/$patientId/Appointment',
+      '/Appointment/patients/$patientId',
       fromJson: (json) => AppointmentModel.fromJson(json),
     );
   }
@@ -311,7 +305,7 @@ class PatientService extends BaseApiService {
     DateTime to,
   ) async {
     return getList<AppointmentModel>(
-      '/Patient/appointments/doctor',
+      '/Appointment/doctor',
       queryParameters: {
         'from': from.toUtc().toIso8601String(),
         'to': to.toUtc().toIso8601String(),
@@ -324,18 +318,18 @@ class PatientService extends BaseApiService {
     int take = 10,
   }) async {
     return getList<NotificationModel>(
-      '/Patient/me/notifications',
+      '/Notification/doctor',
       queryParameters: {'take': take.toString()},
       fromJson: (json) => NotificationModel.fromJson(json),
     );
   }
 
   Future<void> markDoctorNotificationAsRead(int notificationId) async {
-    await patchVoid('/Patient/me/notifications/$notificationId/read', body: {});
+    await patchVoid('/Notification/doctor/$notificationId/read', body: {});
   }
 
   Future<void> cancelDoctorAppointment(int appointmentId) async {
-    await delete('/Patient/appointments/doctor/$appointmentId');
+    await delete('/Appointment/doctor/$appointmentId');
   }
 
   Future<void> sendAppointmentReminder(
@@ -350,12 +344,12 @@ class PatientService extends BaseApiService {
   }
 
   Future<void> cancelMyAppointment(int appointmentId) async {
-    await delete('/Patient/appointments/$appointmentId');
+    await delete('/Appointment/$appointmentId');
   }
 
   Future<List<DoctorOptionModel>> getDoctorsForAppointments() async {
     return getList<DoctorOptionModel>(
-      '/Patient/appointments/doctors',
+      '/Appointment/doctors',
       fromJson: (json) => DoctorOptionModel.fromJson(json),
     );
   }
@@ -365,7 +359,7 @@ class PatientService extends BaseApiService {
     DateTime date,
   ) async {
     return getListAny<DateTime>(
-      '/Patient/appointments/free-slots',
+      '/Appointment/free-slots',
       queryParameters: {
         'doctorId': doctorId,
         'date': date.toUtc().toIso8601String(),
@@ -376,7 +370,7 @@ class PatientService extends BaseApiService {
 
   Future<List<DateTime>> getMyFreeSlotsAsDoctor(DateTime date) async {
     return getListAny<DateTime>(
-      '/Patient/appointments/free-slots',
+      '/Appointment/free-slots',
       queryParameters: {'date': date.toUtc().toIso8601String()},
       fromJson: (json) => DateTime.parse(json.toString()).toLocal(),
     );
@@ -391,7 +385,7 @@ class PatientService extends BaseApiService {
     String? notes,
   }) async {
     await postVoid(
-      '/Patient/appointments/book',
+      '/Appointment/book',
       body: {
         'doctorId': doctorId,
         'patientId': patientId,
@@ -406,7 +400,7 @@ class PatientService extends BaseApiService {
   Future<List<PatientParameterReadingModel>>
   getLatestParameterReadings() async {
     return getList<PatientParameterReadingModel>(
-      '/Patient/me/parameters/latest',
+      '/PatientParameter/me/latest',
       fromJson: (json) => PatientParameterReadingModel.fromJson(json),
     );
   }
@@ -416,7 +410,7 @@ class PatientService extends BaseApiService {
     String period = 'week',
   }) async {
     return getList<PatientParameterReadingModel>(
-      '/Patient/me/parameters/$parameterKey',
+      '/PatientParameter/me/$parameterKey',
       queryParameters: {'period': period},
       fromJson: (json) => PatientParameterReadingModel.fromJson(json),
     );
@@ -428,7 +422,7 @@ class PatientService extends BaseApiService {
     String period = 'week',
   }) async {
     return getList<PatientParameterReadingModel>(
-      '/Patient/$patientId/parameters/$parameterKey',
+      '/PatientParameter/patients/$patientId/$parameterKey',
       queryParameters: {'period': period},
       fromJson: (json) => PatientParameterReadingModel.fromJson(json),
     );
@@ -441,7 +435,7 @@ class PatientService extends BaseApiService {
     DateTime? recordedAt,
   }) async {
     await postVoid(
-      '/Patient/me/parameters/$parameterKey',
+      '/PatientParameter/me/$parameterKey',
       body: {
         'value': value,
         'secondaryValue': secondaryValue,
@@ -455,7 +449,7 @@ class PatientService extends BaseApiService {
     DateTime date,
   ) async {
     return getListAny<DateTime>(
-      '/Patient/$patientId/Appointment/AvailableSlots',
+      '/Appointment/patients/$patientId/available-slots',
       queryParameters: {'date': date.toIso8601String()},
       fromJson: (json) => DateTime.parse(json.toString()).toLocal(),
     );
@@ -469,7 +463,7 @@ class PatientService extends BaseApiService {
     String? notes,
   }) async {
     await postVoid(
-      '/Patient/$patientId/Appointment',
+      '/Appointment/patients/$patientId',
       body: {
         'appointmentDate': appointmentDate.toUtc().toIso8601String(),
         'appointmentType': appointmentType,

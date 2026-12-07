@@ -151,6 +151,13 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 builder.Services.AddTransient<IPatientService, PatientService>();
+builder.Services.AddTransient<IDoctorProfileService, DoctorProfileService>();
+builder.Services.AddTransient<IDiagnosisService, DiagnosisService>();
+builder.Services.AddTransient<ITherapyService, TherapyService>();
+builder.Services.AddTransient<IJournalService, JournalService>();
+builder.Services.AddTransient<IAppointmentService, AppointmentService>();
+builder.Services.AddTransient<INotificationService, NotificationService>();
+builder.Services.AddTransient<IPatientParameterService, PatientParameterService>();
 builder.Services.AddScoped<HeartRiskPatientDataService>();
 builder.Services.AddScoped<HeartRiskInputPreparationService>();
 builder.Services.AddScoped<HeartRiskAssessmentService>();

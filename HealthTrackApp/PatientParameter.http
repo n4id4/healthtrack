@@ -1,0 +1,44 @@
+@baseUrl = http://localhost:5183
+@patientToken = replace-with-patient-jwt
+@doctorToken = replace-with-doctor-jwt
+@patientId = replace-with-patient-id
+
+### Patient's latest readings
+GET {{baseUrl}}/api/PatientParameter/me/latest
+Authorization: Bearer {{patientToken}}
+
+### Patient's readings for a period
+GET {{baseUrl}}/api/PatientParameter/me/body_weight?period=month
+Authorization: Bearer {{patientToken}}
+
+### Doctor's view of a patient's readings
+GET {{baseUrl}}/api/PatientParameter/patients/{{patientId}}/body_weight?period=all
+Authorization: Bearer {{doctorToken}}
+
+### Add a weight reading
+POST {{baseUrl}}/api/PatientParameter/me/body_weight
+Authorization: Bearer {{patientToken}}
+Content-Type: application/json
+
+{
+  "value": 70
+}
+
+### Add a blood pressure reading
+POST {{baseUrl}}/api/PatientParameter/me/blood_pressure
+Authorization: Bearer {{patientToken}}
+Content-Type: application/json
+
+{
+  "value": 120,
+  "secondaryValue": 80
+}
+
+### A doctor cannot add a reading as a patient
+POST {{baseUrl}}/api/PatientParameter/me/body_weight
+Authorization: Bearer {{doctorToken}}
+Content-Type: application/json
+
+{
+  "value": 70
+}
