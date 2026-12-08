@@ -19,6 +19,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HealthTrack.Tests", "Health
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "HealthTrackApp", "HealthTrackApp", "{BC2D8766-9B0E-4AEA-8BBA-E09E10008342}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HealthTrack.EmailWorker", "HealthTrack.EmailWorker\HealthTrack.EmailWorker.csproj", "{F83A9E51-048D-4DCB-B566-4BB0B77C5A1E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -113,6 +115,18 @@ Global
 		{E725E9E8-3328-459B-94B1-58BCE7430354}.Release|x64.Build.0 = Release|Any CPU
 		{E725E9E8-3328-459B-94B1-58BCE7430354}.Release|x86.ActiveCfg = Release|Any CPU
 		{E725E9E8-3328-459B-94B1-58BCE7430354}.Release|x86.Build.0 = Release|Any CPU
+		{F83A9E51-048D-4DCB-B566-4BB0B77C5A1E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F83A9E51-048D-4DCB-B566-4BB0B77C5A1E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F83A9E51-048D-4DCB-B566-4BB0B77C5A1E}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F83A9E51-048D-4DCB-B566-4BB0B77C5A1E}.Debug|x64.Build.0 = Debug|Any CPU
+		{F83A9E51-048D-4DCB-B566-4BB0B77C5A1E}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F83A9E51-048D-4DCB-B566-4BB0B77C5A1E}.Debug|x86.Build.0 = Debug|Any CPU
+		{F83A9E51-048D-4DCB-B566-4BB0B77C5A1E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F83A9E51-048D-4DCB-B566-4BB0B77C5A1E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F83A9E51-048D-4DCB-B566-4BB0B77C5A1E}.Release|x64.ActiveCfg = Release|Any CPU
+		{F83A9E51-048D-4DCB-B566-4BB0B77C5A1E}.Release|x64.Build.0 = Release|Any CPU
+		{F83A9E51-048D-4DCB-B566-4BB0B77C5A1E}.Release|x86.ActiveCfg = Release|Any CPU
+		{F83A9E51-048D-4DCB-B566-4BB0B77C5A1E}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

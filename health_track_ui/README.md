@@ -31,6 +31,7 @@ Flutter aplikacija za HealthTrack sistem sa podrškom za desktop (Windows) i mob
 - Za Windows desktop: Visual Studio 2022 sa C++ Desktop Development workload
 - Za Android: Android Studio sa Android SDK
 - Backend API mora biti pokrenut (provjeri backend projekt u parent folderu)
+- Za Docker Compose i asinhrone e-mail podsjetnike vidi [upute za mikroservise](../MICROSERVICES.md).
 
 ## Instalacija
 
@@ -39,44 +40,37 @@ Flutter aplikacija za HealthTrack sistem sa podrškom za desktop (Windows) i mob
 flutter pub get
 ```
 
-2. **VAŽNO**: Prije pokretanja aplikacije, konfiguriši API URL u `lib/utils/api_constants.dart`:
-
-Za Desktop (Windows):
-```dart
-static const String baseUrl = 'http://localhost:5000';  // ili port gdje radi vaš API
-```
-
-Za Android Emulator:
-```dart
-static const String baseUrl = 'http://10.0.2.2:5000';
-```
-
-Za iOS Simulator:
-```dart
-static const String baseUrl = 'http://localhost:5000';
-```
-
-Za stvarni mobilni uređaj:
-```dart
-static const String baseUrl = 'http://192.168.x.x:5000';  // IP adresa vašeg računara
-```
+2. API adresa se zadaje putem `--dart-define=API_BASE_URL=...`, bez izmjene
+programskog koda. Adresa je obavezna i mora biti HTTP(S) origin bez `/api`.
+Za stvarni uređaj koristite mrežnu IP adresu računara umjesto `localhost`.
 
 ## Pokretanje aplikacije
 
 ### Windows Desktop
 ```bash
-flutter run -d windows
+flutter run -d windows --dart-define=API_BASE_URL=http://localhost:5183
 ```
 
 ### Android Emulator
 ```bash
-flutter run -d android
+flutter run -d android --dart-define=API_BASE_URL=http://10.0.2.2:5183
 ```
 
 ### iOS Simulator (samo na macOS)
 ```bash
-flutter run -d ios
+flutter run -d ios --dart-define=API_BASE_URL=http://localhost:5183
 ```
+
+API adresu treba zadati i pri izradi builda jer se ugrađuje u aplikaciju:
+
+```bash
+flutter build windows --release --dart-define=API_BASE_URL=http://localhost:5183
+flutter build apk --release --dart-define=API_BASE_URL=http://10.0.2.2:5183
+```
+
+Port mora odgovarati vrijednosti `API_PORT` u backend `.env` datoteci. Za
+stvarni uređaj koristite dostupnu mrežnu adresu API-ja. `--dart-define` nije
+sigurno mjesto za lozinke, tokene ili druge tajne.
 
 ### Odabir uređaja
 Prikaz svih dostupnih uređaja:

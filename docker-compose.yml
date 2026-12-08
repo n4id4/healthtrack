@@ -1,0 +1,89 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-CU16-ubuntu-22.04
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SQL_PASSWORD:?Set SQL_PASSWORD in .env}
+    volumes:
+      - sql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' -b"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+  rabbitmq:
+    image: rabbitmq:3.13.7-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:?Set RABBITMQ_USERNAME in .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+    volumes:
+      - rabbit_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment: &app_environment
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:?Set ASPNETCORE_ENVIRONMENT in .env}
+      ASPNETCORE_URLS: "http://0.0.0.0:${API_PORT:?Set API_PORT in .env}"
+      ConnectionStrings__DefaultConnection: "Server=${SQL_HOST:?Set SQL_HOST in .env};Database=${SQL_DATABASE:?Set SQL_DATABASE in .env};User Id=sa;Password=${SQL_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
+      JwtSettings__SecretKey: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JwtSettings__Issuer: ${JWT_ISSUER:?Set JWT_ISSUER in .env}
+      JwtSettings__Audience: ${JWT_AUDIENCE:?Set JWT_AUDIENCE in .env}
+      JwtSettings__ExpirationMinutes: ${JWT_EXPIRATION_MINUTES:?Set JWT_EXPIRATION_MINUTES in .env}
+      AppointmentEmailQueue__Enabled: ${APPOINTMENT_EMAIL_QUEUE_ENABLED:?Set APPOINTMENT_EMAIL_QUEUE_ENABLED in .env}
+      RabbitMQ__Host: ${RABBITMQ_HOST:?Set RABBITMQ_HOST in .env}
+      RabbitMQ__Port: ${RABBITMQ_PORT:?Set RABBITMQ_PORT in .env}
+      RabbitMQ__Username: ${RABBITMQ_USERNAME}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+      Email__Provider: ${EMAIL_PROVIDER:?Set EMAIL_PROVIDER in .env}
+      Email__FromAddress: ${EMAIL_FROM_ADDRESS:?Set EMAIL_FROM_ADDRESS in .env}
+      Email__FromName: ${EMAIL_FROM_NAME:?Set EMAIL_FROM_NAME in .env}
+      Email__Smtp__Host: ${SMTP_HOST:-}
+      Email__Smtp__Port: ${SMTP_PORT:?Set SMTP_PORT in .env}
+      Email__Smtp__Username: ${SMTP_USERNAME:-}
+      Email__Smtp__Password: ${SMTP_PASSWORD:-}
+      Email__Smtp__Security: ${SMTP_SECURITY:?Set SMTP_SECURITY in .env}
+      Email__Mailtrap__ApiToken: ${MAILTRAP_API_TOKEN:-}
+      Email__Mailtrap__Endpoint: ${MAILTRAP_ENDPOINT:-}
+      HeartRisk__ModelPath: ${HEART_RISK_MODEL_PATH:?Set HEART_RISK_MODEL_PATH in .env}
+      HeartRisk__ModerateThreshold: ${HEART_RISK_MODERATE_THRESHOLD:?Set HEART_RISK_MODERATE_THRESHOLD in .env}
+      HeartRisk__HighThreshold: ${HEART_RISK_HIGH_THRESHOLD:?Set HEART_RISK_HIGH_THRESHOLD in .env}
+      HeartRisk__DuplicateWindowDays: ${HEART_RISK_DUPLICATE_WINDOW_DAYS:?Set HEART_RISK_DUPLICATE_WINDOW_DAYS in .env}
+    ports:
+      - "${API_PORT}:${API_PORT}"
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+  email-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment: *app_environment
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+  reviewer-provisioner:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: Dockerfile.provisioner
+    environment:
+      ConnectionStrings__DefaultConnection: "Server=${SQL_HOST};Database=${SQL_DATABASE};User Id=sa;Password=${SQL_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  sql_data:
+  rabbit_data:

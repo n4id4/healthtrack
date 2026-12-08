@@ -5,12 +5,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace API.Services;
 
-public enum AppointmentReminderStatus { Sent, NotFound, EmailFailed }
+public enum AppointmentReminderStatus { Sent, Queued, NotificationOnly, NoEmailAddress, NotFound, EmailFailed }
 
 public class AppointmentReminderService(
     ApplicationDbContext db,
     IEmailSender emailSender,
-    ILogger<AppointmentReminderService> logger)
+    ILogger<AppointmentReminderService> logger,
+    IConfiguration configuration)
 {
     public async Task<AppointmentReminderStatus> SendAsync(
         string doctorId,
@@ -46,14 +47,28 @@ public class AppointmentReminderService(
             SendEmail = sendEmail,
             CreatedAt = DateTime.UtcNow
         });
+        var encoded = System.Net.WebUtility.HtmlEncode(message).Replace("\n", "<br/>");
+        if (sendEmail && configuration.GetValue<bool>("AppointmentEmailQueue:Enabled"))
+        {
+            db.AppointmentEmailOutbox.Add(new AppointmentEmailOutbox
+            {
+                Id = Guid.NewGuid(),
+                Recipient = patientEmail!,
+                Subject = title,
+                TextBody = $"{message}\n\nHealthTrack",
+                HtmlBody = $"<p>{encoded}</p><p>HealthTrack</p>",
+                CreatedAt = DateTime.UtcNow
+            });
+        }
         await db.SaveChangesAsync(cancellationToken);
 
         if (!sendEmail)
-            return AppointmentReminderStatus.Sent;
+            return request.SendEmail ? AppointmentReminderStatus.NoEmailAddress : AppointmentReminderStatus.NotificationOnly;
+        if (configuration.GetValue<bool>("AppointmentEmailQueue:Enabled"))
+            return AppointmentReminderStatus.Queued;
 
         try
         {
-            var encoded = System.Net.WebUtility.HtmlEncode(message).Replace("\n", "<br/>");
             await emailSender.SendEmailAsync(
                 patientEmail!,
                 title,

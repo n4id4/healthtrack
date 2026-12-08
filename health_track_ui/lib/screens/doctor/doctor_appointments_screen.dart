@@ -1392,14 +1392,14 @@ class _AppointmentInlineDetailsCardState
   Future<void> _sendReminder(VoidCallback close) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await AppointmentService().sendAppointmentReminder(
+      final result = await AppointmentService().sendAppointmentReminder(
         widget.appointment.id,
         message: _messageController.text,
         sendEmail: _sendEmail,
       );
       close();
       messenger.showSnackBar(
-        const SnackBar(content: Text('Podsjetnik je uspješno poslan.')),
+        SnackBar(content: Text(result)),
       );
     } catch (e) {
       messenger.showSnackBar(
@@ -1608,14 +1608,14 @@ class _AppointmentDetailsPopupState extends State<_AppointmentDetailsPopup> {
   Future<void> _sendReminder(VoidCallback close) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await AppointmentService().sendAppointmentReminder(
+      final result = await AppointmentService().sendAppointmentReminder(
         widget.appointment.id,
         message: _messageController.text,
         sendEmail: _sendEmail,
       );
       close();
       messenger.showSnackBar(
-        const SnackBar(content: Text('Podsjetnik je uspješno poslan.')),
+        SnackBar(content: Text(result)),
       );
     } catch (e) {
       messenger.showSnackBar(

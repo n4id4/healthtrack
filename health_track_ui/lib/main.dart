@@ -21,8 +21,10 @@ import 'screens/patient/patient_journal_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'utils/app_theme.dart';
 import 'utils/app_routes.dart';
+import 'utils/api_constants.dart';
 
 void main() {
+  ApiConstants.baseUrl;
   runApp(const MyApp());
 }
 

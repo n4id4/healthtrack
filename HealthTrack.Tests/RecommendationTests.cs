@@ -15,7 +15,10 @@ public class HeartRiskRecommendationTests
             .Options);
 
     private static HeartRiskRecommendationService CreateService(ApplicationDbContext db, IEmailSender? email = null) =>
-        new(db, Options.Create(new HeartRiskOptions()), email ?? new FakeEmailSender(), NullLogger<HeartRiskRecommendationService>.Instance);
+        new(db, Options.Create(new HeartRiskOptions
+        {
+            ModerateThreshold = 0.10f, HighThreshold = 0.20f, DuplicateWindowDays = 30
+        }), email ?? new FakeEmailSender(), NullLogger<HeartRiskRecommendationService>.Instance);
 
     [Theory]
     [InlineData(0.099f, HeartRiskBand.Low)]

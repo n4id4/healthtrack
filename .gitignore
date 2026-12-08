@@ -246,6 +246,7 @@ FodyWeavers.xsd
 ScaffoldingReadMe.txt
 
 # appsettings with secrets (keep template files)
+.env
 appsettings.Development.json
 appsettings.*.json
 !appsettings.json

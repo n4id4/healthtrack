@@ -13,14 +13,14 @@ using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Allow access from Android emulator (10.0.2.2) by listening on all interfaces.
-builder.WebHost.UseUrls("http://0.0.0.0:5183");
-
 // Add services to the container.
 
 // Configure DbContext
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("ConnectionStrings:DefaultConnection is required.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(connectionString));
 
 // Configure Identity
 builder.Services.AddIdentity<User, IdentityRole>(options =>
@@ -38,6 +38,12 @@ builder.Services.AddIdentity<User, IdentityRole>(options =>
 // Configure JWT Authentication
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
 var secretKey = jwtSettings["SecretKey"];
+if (string.IsNullOrWhiteSpace(secretKey) || Encoding.UTF8.GetByteCount(secretKey) < 32)
+    throw new InvalidOperationException("JwtSettings:SecretKey must contain at least 32 bytes.");
+if (string.IsNullOrWhiteSpace(jwtSettings["Issuer"]) || string.IsNullOrWhiteSpace(jwtSettings["Audience"]))
+    throw new InvalidOperationException("JwtSettings:Issuer and JwtSettings:Audience are required.");
+if (!int.TryParse(jwtSettings["ExpirationMinutes"], out var expirationMinutes) || expirationMinutes <= 0)
+    throw new InvalidOperationException("JwtSettings:ExpirationMinutes must be a positive integer.");
 
 builder.Services.AddAuthentication(options =>
 {
@@ -60,6 +66,12 @@ builder.Services.AddAuthentication(options =>
 });
 
 builder.Services.AddAuthorization();
+
+var heartRisk = builder.Configuration.GetSection("HeartRisk").Get<HeartRiskOptions>();
+if (heartRisk is null || string.IsNullOrWhiteSpace(heartRisk.ModelPath) ||
+    !(heartRisk.ModerateThreshold > 0 && heartRisk.ModerateThreshold < heartRisk.HighThreshold &&
+      heartRisk.HighThreshold <= 1) || heartRisk.DuplicateWindowDays <= 0)
+    throw new InvalidOperationException("HeartRisk settings must include a model path, valid thresholds and a positive duplicate window.");
 
 builder.Services.AddSingleton<HeartRiskModelLoader>();
 builder.Services.AddSingleton<HeartRiskPredictor>();
@@ -88,14 +100,24 @@ builder.Services.AddSingleton<Microsoft.ML.ITransformer>(services =>
 });
 
 builder.Services.AddHostedService<TherapyReminderService>();
+if (builder.Configuration.GetValue<bool>("AppointmentEmailQueue:Enabled"))
+{
+    AppointmentEmailQueue.CreateFactory(builder.Configuration);
+    builder.Services.AddHostedService<AppointmentEmailPublisher>();
+}
 builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
-if (string.Equals(builder.Configuration["Email:Provider"], "Mailtrap", StringComparison.OrdinalIgnoreCase))
+var emailProvider = builder.Configuration["Email:Provider"];
+if (string.Equals(emailProvider, "Mailtrap", StringComparison.OrdinalIgnoreCase))
 {
     builder.Services.AddHttpClient<IEmailSender, MailtrapEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
 }
-else
+else if (string.Equals(emailProvider, "Smtp", StringComparison.OrdinalIgnoreCase))
 {
     builder.Services.AddTransient<IEmailSender, SmtpEmailSender>();
+}
+else
+{
+    throw new InvalidOperationException("Email:Provider must be Smtp or Mailtrap.");
 }
 builder.Services.AddRateLimiter(options =>
 {
@@ -193,4 +215,3 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
-

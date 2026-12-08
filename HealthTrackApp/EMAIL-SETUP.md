@@ -48,4 +48,6 @@ dotnet user-secrets set "Email:FromName" "HealthTrack"
 ```
 
 Env varijable: `Email__Provider`, `Email__Mailtrap__ApiToken`, `Email__FromAddress`.
+Postavi i `Email__Mailtrap__Endpoint` na `https://send.api.mailtrap.io/api/send`
+(u Dockeru se postavlja kao `MAILTRAP_ENDPOINT` u `.env`).
 Logove slanja provjeri na https://mailtrap.io/sending/email_logs

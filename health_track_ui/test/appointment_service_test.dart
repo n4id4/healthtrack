@@ -1,4 +1,4 @@
-import 'package:flutter_test/flutter_test.dart';
+ import 'package:flutter_test/flutter_test.dart';
 import 'package:health_track_ui/models/appointment_model.dart';
 import 'package:health_track_ui/services/appointment_service.dart';
 
@@ -30,6 +30,19 @@ class RecordingAppointmentService extends AppointmentService {
     this.endpoint = endpoint;
     this.queryParameters = queryParameters;
     return [fromJson(rawResponse)];
+  }
+
+  @override
+  Future<T> post<T>(
+    String endpoint, {
+    required Map<String, dynamic> body,
+    required T Function(Map<String, dynamic>) fromJson,
+    bool requiresAuth = true,
+  }) async {
+    this.endpoint = endpoint;
+    this.body = body;
+    this.requiresAuth = requiresAuth;
+    return fromJson(response);
   }
 
   @override
@@ -145,13 +158,17 @@ void main() {
     expect(service.endpoint, '/Appointment/doctor/42');
     await service.cancelMyAppointment(42);
     expect(service.endpoint, '/Appointment/42');
-    await service.sendAppointmentReminder(
+    service.response = {
+      'message': 'Obavijest je sačuvana, a e-mail čeka slanje.',
+    };
+    final message = await service.sendAppointmentReminder(
       42,
       message: '  Reminder  ',
       sendEmail: true,
     );
     expect(service.endpoint, '/AppointmentReminders/42');
     expect(service.body, {'message': 'Reminder', 'sendEmail': true});
+    expect(message, 'Obavijest je sačuvana, a e-mail čeka slanje.');
     expect(service.requiresAuth, isTrue);
   });
 }

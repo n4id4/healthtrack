@@ -18,10 +18,12 @@ public sealed class MailtrapEmailSender(
     {
         var settings = options.Value;
         if (string.IsNullOrWhiteSpace(settings.Mailtrap.ApiToken) ||
-            string.IsNullOrWhiteSpace(settings.FromAddress))
+            string.IsNullOrWhiteSpace(settings.FromAddress) ||
+            !Uri.TryCreate(settings.Mailtrap.Endpoint, UriKind.Absolute, out var endpoint) ||
+            endpoint.Scheme != Uri.UriSchemeHttps)
         {
             throw new InvalidOperationException(
-                "Mailtrap is not fully configured. Set Email:Mailtrap:ApiToken and Email:FromAddress.");
+                "Mailtrap requires Email:Mailtrap:ApiToken, Email:FromAddress and an HTTPS Email:Mailtrap:Endpoint.");
         }
 
         var payload = new

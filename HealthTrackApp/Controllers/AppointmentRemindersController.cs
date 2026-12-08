@@ -29,7 +29,11 @@ namespace API.Controllers
                 {
                     message = "Obavijest je sačuvana, ali email nije mogao biti isporučen."
                 }),
-                _ => Ok(new { success = true })
+                AppointmentReminderStatus.Queued => Ok(new { success = true, message = "Obavijest je sačuvana, a e-mail čeka slanje." }),
+                AppointmentReminderStatus.NoEmailAddress => Ok(new { success = true, message = "Obavijest je sačuvana, ali pacijent nema e-mail adresu." }),
+                AppointmentReminderStatus.NotificationOnly => Ok(new { success = true, message = "Obavijest je sačuvana." }),
+                AppointmentReminderStatus.Sent => Ok(new { success = true, message = "Obavijest je sačuvana i e-mail je prihvaćen od pružaoca usluge." }),
+                _ => throw new InvalidOperationException($"Unexpected reminder status: {status}")
             };
         }
     }

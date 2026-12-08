@@ -25,6 +25,7 @@ namespace Infrastructure.Data
         public DbSet<Appointment> Appointments { get; set; }
         public DbSet<Diagnosis> Diagnoses { get; set; }
         public DbSet<Notification> Notifications { get; set; }
+        public DbSet<AppointmentEmailOutbox> AppointmentEmailOutbox { get; set; }
         public DbSet<HealthJournal> HealthJournals { get; set; }
         public DbSet<PatientParameter> PatientParameters { get; set; }
         public DbSet<Recommendation> Recommendations { get; set; }
