@@ -6,24 +6,14 @@ import '../utils/api_constants.dart';
 
 class BaseApiService {
   static const Duration _timeout = Duration(seconds: 30);
-  String? _cachedToken;
-
   Future<String?> _getToken() async {
-    // Vraćamo cached token ako postoji
-    if (_cachedToken != null) return _cachedToken;
-
     final prefs = await SharedPreferences.getInstance();
     final userJson = prefs.getString('user');
     if (userJson != null) {
       final userData = jsonDecode(userJson);
-      _cachedToken = userData['token'];
-      return _cachedToken;
+      return userData['token'] as String?;
     }
     return null;
-  }
-
-  void clearTokenCache() {
-    _cachedToken = null;
   }
 
   Map<String, String> _getHeaders({bool includeAuth = true, String? token}) {
@@ -137,7 +127,6 @@ class BaseApiService {
     }
 
     if (response.statusCode == 401) {
-      clearTokenCache();
       throw Exception(_responseErrorMessage(response) ?? 'Niste autorizovani');
     }
 
@@ -176,7 +165,6 @@ class BaseApiService {
     }
 
     if (response.statusCode == 401) {
-      clearTokenCache();
       throw Exception('Niste autorizovani');
     }
 
@@ -220,6 +208,7 @@ class BaseApiService {
     String endpoint, {
     required Map<String, dynamic> body,
     bool requiresAuth = true,
+    bool allowUnauthorized = false,
   }) async {
     String? token;
     if (requiresAuth) {
@@ -244,12 +233,12 @@ class BaseApiService {
 
     if (response.statusCode == 200 ||
         response.statusCode == 201 ||
-        response.statusCode == 204) {
+        response.statusCode == 204 ||
+        (allowUnauthorized && response.statusCode == 401)) {
       return;
     }
 
     if (response.statusCode == 401) {
-      clearTokenCache();
       throw Exception('Niste autorizovani');
     }
 
@@ -323,7 +312,6 @@ class BaseApiService {
 
     if (response.statusCode == 200 || response.statusCode == 204) return;
     if (response.statusCode == 401) {
-      clearTokenCache();
       throw Exception('Niste autorizovani');
     }
     throw Exception(
@@ -347,7 +335,10 @@ class BaseApiService {
     _logResponse(response);
 
     if (response.statusCode != 200 && response.statusCode != 204) {
-      throw Exception('Brisanje nije uspjelo: ${response.statusCode}');
+      throw Exception(
+        _responseErrorMessage(response) ??
+            'Brisanje nije uspjelo: ${response.statusCode}',
+      );
     }
   }
 
@@ -384,7 +375,6 @@ class BaseApiService {
     }
 
     if (response.statusCode == 401) {
-      clearTokenCache();
       throw Exception('Niste autorizovani');
     }
 
@@ -403,7 +393,6 @@ class BaseApiService {
       final responseData = jsonDecode(response.body) as Map<String, dynamic>;
       return fromJson(responseData);
     } else if (response.statusCode == 401) {
-      clearTokenCache(); // Brišemo cached token
       throw Exception(_responseErrorMessage(response) ?? 'Niste autorizovani');
     } else if (response.statusCode == 404) {
       throw Exception('Resurs nije pronađen');

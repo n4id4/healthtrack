@@ -14,6 +14,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get logout => 'Logout';
+  @override
+  String get logoutFailed => 'Logout failed. Check your connection and try again.';
 
   @override
   String get email => 'Email';
@@ -88,6 +90,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get registrationTitle => 'Registration';
 
   @override
+  String get patientRegistrationInfo =>
+      'Registration is available for patients. Doctor accounts are created by an administrator.';
+
+  @override
   String get registerSuccess => 'Successfully registered!';
 
   @override
@@ -112,6 +118,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordResetSuccess => 'Password changed successfully.';
+  @override
+  String get passwordChangedSignIn => 'Your password was changed. Please sign in with your new password.';
+  @override
+  String get passwordChangeSessionError => 'Your password was changed, but the local session could not be cleared. Please try logging out.';
 
   @override
   String get emailVerificationCode => 'Email verification code';

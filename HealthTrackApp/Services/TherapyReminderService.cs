@@ -74,16 +74,19 @@ public sealed class TherapyReminderService(
                 ? $"Podsjetnik: uzmite {medicationName}."
                 : therapy.ReminderMessage.Trim();
 
-            dbContext.Notifications.Add(new Notification
+            if (therapy.Patient?.InAppNotificationsEnabled == true)
             {
-                UserId = therapy.PatientId,
-                Title = title,
-                Message = message,
-                Type = "Reminder",
-                SendEmail = therapy.ReminderEmailEnabled,
-                IsRead = false,
-                CreatedAt = DateTime.UtcNow,
-            });
+                dbContext.Notifications.Add(new Notification
+                {
+                    UserId = therapy.PatientId,
+                    Title = title,
+                    Message = message,
+                    Type = "Reminder",
+                    SendEmail = therapy.ReminderEmailEnabled,
+                    IsRead = false,
+                    CreatedAt = DateTime.UtcNow,
+                });
+            }
             therapy.ReminderLastSentDate = today;
             await dbContext.SaveChangesAsync(cancellationToken);
 

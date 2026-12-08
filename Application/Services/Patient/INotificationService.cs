@@ -5,6 +5,8 @@ namespace Application.Services.Patient
 {
     public interface INotificationService
     {
+        Task<bool?> GetPatientPreferenceAsync(string patientId, CancellationToken cancellationToken);
+        Task<bool?> SetPatientPreferenceAsync(string patientId, bool enabled, CancellationToken cancellationToken);
         List<NotificationModel> GetDoctorNotifications(string doctorId, int take = 10);
         void MarkDoctorNotificationAsRead(string doctorId, int notificationId);
         List<NotificationModel> GetPatientNotifications(string patientId, int take = 50);

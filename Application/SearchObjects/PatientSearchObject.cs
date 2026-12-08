@@ -10,6 +10,5 @@ namespace Application.SearchObjects
     {
         public string? NameGTE { get; set; }
         public string? LastNameGTE { get; set; }
-        public string? EmailGTE { get; set; }
     }
 }

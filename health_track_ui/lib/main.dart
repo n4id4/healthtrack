@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'utils/logout.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/locale_provider.dart';
@@ -128,7 +129,7 @@ class AuthWrapper extends StatelessWidget {
                   const Text('Nepoznata uloga korisnika'),
                   const SizedBox(height: 16),
                   ElevatedButton(
-                    onPressed: () => authProvider.logout(),
+                    onPressed: () => logoutAndNavigate(context),
                     child: const Text('Odjavi se'),
                   ),
                 ],

@@ -18,6 +18,18 @@ namespace API.Controllers
             _patientService = service;
         }
 
+        [Authorize(Roles = "Doctor")]
+        public override IActionResult Get([FromQuery] PatientSearchObject search) => base.Get(search);
+
+        [Authorize(Roles = "Doctor")]
+        public override IActionResult GetById(string id) => base.GetById(id);
+
+        [Authorize(Roles = "Doctor")]
+        public override PatientModel Insert([FromBody] PatientInsertRequest request) => base.Insert(request);
+
+        [Authorize(Roles = "Doctor")]
+        public override PatientModel Update(string id, [FromBody] PatientUpdateRequest request) => base.Update(id, request);
+
         [HttpGet("me/profile")]
         [Authorize(Roles = "Patient")]
         public IActionResult GetMyProfile()

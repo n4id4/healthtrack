@@ -77,8 +77,11 @@ namespace Application.Services.Patient
         {
             var filteredQuery = base.AddFilter(search, query);
 
-            if (!string.IsNullOrEmpty(search?.NameGTE))
-                filteredQuery = filteredQuery.Where(x => x.FirstName.Contains(search.NameGTE));
+            if (!string.IsNullOrWhiteSpace(search.NameGTE))
+                filteredQuery = filteredQuery.Where(x => x.FirstName.Contains(search.NameGTE.Trim()));
+
+            if (!string.IsNullOrWhiteSpace(search.LastNameGTE))
+                filteredQuery = filteredQuery.Where(x => x.LastName.Contains(search.LastNameGTE.Trim()));
 
             return filteredQuery;
         }

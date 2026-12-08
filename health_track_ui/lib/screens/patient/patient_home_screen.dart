@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../utils/logout.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../l10n/app_localizations.dart';
@@ -8,7 +9,6 @@ import '../../models/patient_parameter_reading_model.dart';
 import '../../services/appointment_service.dart';
 import '../../services/diagnosis_service.dart';
 import '../../services/patient_parameter_service.dart';
-import '../../utils/app_routes.dart';
 import 'parameter_detail_screen.dart';
 import 'heart_risk_screen.dart';
 import 'patient_appointments_screen.dart';
@@ -124,7 +124,6 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
     final tabs = IndexedStack(
       index: _currentTabIndex,
@@ -160,13 +159,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                 _PatientTopNavBar(
                   currentIndex: _currentTabIndex,
                   onChanged: selectTab,
-                  onLogout: () async {
-                    await authProvider.logout();
-                    if (!context.mounted) return;
-                    Navigator.of(
-                      context,
-                    ).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
-                  },
+                  onLogout: () => logoutAndNavigate(context),
                 ),
                 Expanded(
                   child: Align(

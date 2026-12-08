@@ -30,6 +30,7 @@ class RecordingJournalService extends JournalService {
     String endpoint, {
     required Map<String, dynamic> body,
     bool requiresAuth = true,
+    bool allowUnauthorized = false,
   }) async {
     this.endpoint = endpoint;
     this.body = body;

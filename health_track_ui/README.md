@@ -15,14 +15,28 @@ Flutter aplikacija za HealthTrack sistem sa podrškom za desktop (Windows) i mob
 ### Admin
 - Pristup: Desktop i mobilna aplikacija
 - Funkcionalnosti: Upravljanje korisnicima, doktorima, pacijentima i sistemskim postavkama
+- Šifarnik lijekova: pregled, pretraga, dodavanje, uređivanje i brisanje
+  lijekova koji nisu povezani s terapijom.
 
 ### Doctor (Doktor)
 - Pristup: Desktop i mobilna aplikacija
 - Funkcionalnosti: Pregled termina, upravljanje pacijentima, dijagnoze, terapije
+- Pri unosu terapije doktor može odabrati postojeći lijek ili unijeti novi.
+  Podaci lijeka koji je povezan s terapijom ne mogu se mijenjati ili obrisati;
+  nuspojave postojećeg lijeka ne mijenjaju se kroz obrazac terapije.
 
 ### Patient (Pacijent)
 - Pristup: Samo mobilna aplikacija
 - Funkcionalnosti: Pregled zdravstvenog kartona, termini, terapije, zdravstveni parametri
+- Postavka obavijesti čuva se na računu: isključivanje zaustavlja kreiranje novih
+  obavijesti u aplikaciji, ali zadržava postojeće. E-mail postavke su odvojene.
+- Pacijent može pristupiti samo vlastitim zdravstvenim podacima. Doktori mogu
+  pregledati i uređivati sve pacijente te dodavati dijagnoze i terapije.
+- API lista pacijenata podržava filtere `NameGTE` i `LastNameGTE`
+  te opcionalnu paginaciju pomoću `Page` (počevši od 0) i `PageSize`. Oba
+  parametra paginacije moraju biti navedena; `totalCount` označava ukupan broj
+  rezultata nakon filtriranja. Postojeći prikaz u aplikaciji i dalje pretražuje
+  prethodno učitane pacijente po imenu i prezimenu.
 
 ## Preduvjeti
 
@@ -102,22 +116,33 @@ lib/
 
 ## Testiranje autentifikacije
 
-### Registracija novog korisnika
+### Registracija pacijenta
 
 1. Pokreni aplikaciju
 2. Klikni na "Registrujte se"
 3. Popuni formu:
-   - Izaberi tip korisnika (Patient, Doctor, Admin)
    - Unesi lične podatke
-   - Za Patient: dodaj pol, krvnu grupu, hitni kontakt
-   - Za Doctor: dodaj specijalizaciju i odjel
+   - Po želji dodaj pol, krvnu grupu i kontakt za hitne slučajeve
 4. Klikni "Registruj se"
+
+Javna registracija kreira samo pacijentske račune. Doktorske račune kreira
+administrator kroz upravljanje korisnicima.
 
 ### Login
 
 1. Unesi email i lozinku
 2. Klikni "Prijavi se"
 3. Automatski ćeš biti preusmjeren na odgovarajući dashboard prema ulozi
+
+### Odjava
+
+Odjava poništava token trenutne prijave na serveru, bez odjavljivanja drugih
+uređaja. Potrebna je veza sa serverom; ako odjava ne uspije, aplikacija
+prikazuje poruku i ostavlja korisnika prijavljenim radi ponovnog pokušaja.
+
+Nakon promjene ili resetovanja lozinke sve postojeće prijave prestaju važiti.
+Korisnik se treba ponovo prijaviti novom lozinkom. Prilikom prvog pokretanja
+ove verzije API-ja potrebna je ponovna prijava zbog promjene formata tokena.
 
 ### Role-based routing
 

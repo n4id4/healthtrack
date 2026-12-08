@@ -723,6 +723,9 @@ namespace Infrastructure.Migrations
                     b.Property<bool>("HeartRiskEmailEnabled")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("InAppNotificationsEnabled")
+                        .HasColumnType("bit");
+
                     b.HasDiscriminator().HasValue("Patient");
                 });
 

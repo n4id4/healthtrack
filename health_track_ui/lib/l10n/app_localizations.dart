@@ -37,6 +37,7 @@ abstract class AppLocalizations {
   String get login;
   String get register;
   String get logout;
+  String get logoutFailed;
   String get email;
   String get password;
   String get confirmPassword;
@@ -63,6 +64,7 @@ abstract class AppLocalizations {
   String get dontHaveAccount;
   String get alreadyHaveAccount;
   String get registrationTitle;
+  String get patientRegistrationInfo;
   String get registerSuccess;
   String get enterEmail;
   String get enterPassword;
@@ -71,6 +73,8 @@ abstract class AppLocalizations {
   String get passwordResetCodeSent;
   String get passwordResetInputInvalid;
   String get passwordResetSuccess;
+  String get passwordChangedSignIn;
+  String get passwordChangeSessionError;
   String get emailVerificationCode;
   String get newPassword;
   String get resetPassword;

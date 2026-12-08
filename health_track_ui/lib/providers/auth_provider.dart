@@ -1,14 +1,13 @@
- import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../models/user_model.dart';
 import '../models/login_request.dart';
 import '../models/register_request.dart';
 import '../services/auth_service.dart';
-import '../services/base_api_service.dart';
 
 class AuthProvider extends ChangeNotifier {
-  final AuthService _authService = AuthService();
+  final AuthService _authService;
   UserModel? _currentUser;
   bool _isLoading = false;
   String? _errorMessage;
@@ -18,7 +17,8 @@ class AuthProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isAuthenticated => _currentUser != null;
 
-  AuthProvider() {
+  AuthProvider({AuthService? authService})
+    : _authService = authService ?? AuthService() {
     _loadUserFromStorage();
   }
 
@@ -131,27 +131,39 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> logout() async {
+  Future<bool> logout() async {
     _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
 
     try {
       await _authService.logout();
-      await _clearStorage();
-
-      // Očisti cached token iz BaseApiService
-      final baseService = BaseApiService();
-      baseService.clearTokenCache();
+      final prefs = await SharedPreferences.getInstance();
+      if (!await prefs.remove('user')) {
+        throw Exception('Could not clear the saved session.');
+      }
 
       _currentUser = null;
       _errorMessage = null;
       _isLoading = false;
       notifyListeners();
+      return true;
     } catch (e) {
-      _errorMessage = e.toString();
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
       _isLoading = false;
       notifyListeners();
+      return false;
     }
+  }
+
+  Future<void> clearAfterPasswordChange() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!await prefs.remove('user')) {
+      throw Exception('Could not clear the saved session.');
+    }
+    _currentUser = null;
+    _errorMessage = null;
+    notifyListeners();
   }
 
   void clearError() {

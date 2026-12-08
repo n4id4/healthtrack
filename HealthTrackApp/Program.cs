@@ -36,6 +36,8 @@ builder.Services.AddIdentity<User, IdentityRole>(options =>
 .AddDefaultTokenProviders();
 
 // Configure JWT Authentication
+builder.Services.AddScoped<TokenRevocationService>();
+builder.Services.AddScoped<IMedicationCatalogService, MedicationCatalogService>();
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
 var secretKey = jwtSettings["SecretKey"];
 if (string.IsNullOrWhiteSpace(secretKey) || Encoding.UTF8.GetByteCount(secretKey) < 32)
@@ -52,6 +54,12 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
+    options.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = context =>
+            context.HttpContext.RequestServices.GetRequiredService<TokenRevocationService>()
+                .ValidateAsync(context)
+    };
     options.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuer = true,

@@ -1,6 +1,7 @@
 using Application.DTOs.Auth;
 using API.Services;
 using Domain.Entities;
+using Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -27,6 +28,8 @@ namespace API.Controllers
         private readonly IWebHostEnvironment _environment;
         private readonly IEmailSender _emailSender;
         private readonly ILogger<AuthController> _logger;
+        private readonly ApplicationDbContext _db;
+        private readonly TokenRevocationService _tokenRevocation;
         private const string PasswordResetTokenProvider = "HealthTrack";
         private const string PasswordResetTokenName = "EmailPasswordReset";
 
@@ -37,7 +40,9 @@ namespace API.Controllers
             IConfiguration configuration,
             IWebHostEnvironment environment,
             IEmailSender emailSender,
-            ILogger<AuthController> logger)
+            ILogger<AuthController> logger,
+            ApplicationDbContext db,
+            TokenRevocationService tokenRevocation)
         {
             _userManager = userManager;
             _signInManager = signInManager;
@@ -46,53 +51,47 @@ namespace API.Controllers
             _environment = environment;
             _emailSender = emailSender;
             _logger = logger;
+            _db = db;
+            _tokenRevocation = tokenRevocation;
         }
 
         [HttpPost("register")]
-        public async Task<IActionResult> Register([FromBody] RegisterDto model)
+        public async Task<IActionResult> Register([FromBody] RegisterPatientRequest model, CancellationToken cancellationToken)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            // Kreiranje odgovaraju?eg tipa korisnika na osnovu uloge
-            User user;
-            
-            if (model.Role.Equals("Patient", StringComparison.OrdinalIgnoreCase))
+            if (model.AdditionalFields is { Count: > 0 })
             {
-                user = new Patient
-                {
-                    UserName = model.Email,
-                    Email = model.Email,
-                    FirstName = model.FirstName,
-                    LastName = model.LastName,
-                    DateOfBirth = model.DateOfBirth,
-                    Address = model.Address,
-                    PhoneNumber = model.PhoneNumber,
-                    Gender = model.Gender ?? string.Empty,
-                    EmergencyContact = model.EmergencyContact,
-                    BloodType = model.BloodType
-                };
+                return BadRequest(new { message = "Registracija je dostupna samo za pacijente i ne prihvata ulogu." });
             }
-            else if (model.Role.Equals("Doctor", StringComparison.OrdinalIgnoreCase))
+            const string role = "Patient";
+            if (!await _roleManager.RoleExistsAsync(role))
             {
-                user = new Doctor
+                var roleResult = await _roleManager.CreateAsync(new IdentityRole(role));
+                if (!roleResult.Succeeded && !await _roleManager.RoleExistsAsync(role))
                 {
-                    UserName = model.Email,
-                    Email = model.Email,
-                    FirstName = model.FirstName,
-                    LastName = model.LastName,
-                    DateOfBirth = model.DateOfBirth,
-                    Address = model.Address,
-                    PhoneNumber = model.PhoneNumber,
-                    Specialization = model.Specialization ?? string.Empty,
-                    Department = model.Department ?? string.Empty
-                };
-            }
-            else
-            {
-                return BadRequest(new { Message = "Nepoznata uloga. Dostupne uloge: Patient, Doctor" });
+                    _logger.LogError("Patient role creation failed: {Errors}",
+                        string.Join("; ", roleResult.Errors.Select(error => error.Code)));
+                    return StatusCode(500, new { message = "Registracija trenutno nije dostupna." });
+                }
             }
 
+            var user = new Patient
+            {
+                UserName = model.Email,
+                Email = model.Email,
+                FirstName = model.FirstName,
+                LastName = model.LastName,
+                DateOfBirth = model.DateOfBirth,
+                Address = model.Address,
+                PhoneNumber = model.PhoneNumber,
+                Gender = model.Gender ?? string.Empty,
+                EmergencyContact = model.EmergencyContact,
+                BloodType = model.BloodType
+            };
+
+            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
             var result = await _userManager.CreateAsync(user, model.Password);
 
             if (!result.Succeeded)
@@ -103,18 +102,16 @@ namespace API.Controllers
                 return BadRequest(new { Errors = result.Errors.Select(e => e.Description) });
             }
 
-            _logger.LogInformation(
-                "Account {UserId} was successfully created with role {Role}.",
-                user.Id,
-                model.Role);
-
-            // Osiguraj da uloga postoji
-            if (!await _roleManager.RoleExistsAsync(model.Role))
+            result = await _userManager.AddToRoleAsync(user, role);
+            if (!result.Succeeded)
             {
-                await _roleManager.CreateAsync(new IdentityRole(model.Role));
+                _logger.LogError("Patient role assignment failed: {Errors}",
+                    string.Join("; ", result.Errors.Select(error => error.Code)));
+                return StatusCode(500, new { message = "Registracija trenutno nije dostupna." });
             }
+            await transaction.CommitAsync(cancellationToken);
 
-            await _userManager.AddToRoleAsync(user, model.Role);
+            _logger.LogInformation("Account {UserId} was successfully created with role {Role}.", user.Id, role);
 
             try
             {
@@ -148,7 +145,7 @@ namespace API.Controllers
                 Email = user.Email!,
                 FirstName = user.FirstName,
                 LastName = user.LastName,
-                Role = roles.FirstOrDefault() ?? model.Role,
+                Role = roles.FirstOrDefault() ?? role,
                 Specialization = await ResolveDoctorSpecialization(user),
                 ExpiresAt = expiresAt
             });
@@ -240,10 +237,12 @@ namespace API.Controllers
 
         [HttpPost("logout")]
         [Authorize]
-        public async Task<IActionResult> Logout()
+        public async Task<IActionResult> Logout(CancellationToken cancellationToken)
         {
-            await _signInManager.SignOutAsync();
-            return Ok(new { Message = "Uspje�no ste se odjavili" });
+            if (!await _tokenRevocation.RevokeAsync(User, cancellationToken))
+                return Unauthorized(new { Message = "Nije moguće potvrditi identitet prijave." });
+
+            return Ok(new { Message = "Uspješno ste se odjavili." });
         }
 
         [HttpPost("change-password")]
@@ -436,6 +435,8 @@ namespace API.Controllers
             var jwtSettings = _configuration.GetSection("JwtSettings");
             var secretKey = jwtSettings["SecretKey"];
             var roles = await _userManager.GetRolesAsync(user);
+            if (string.IsNullOrEmpty(user.SecurityStamp))
+                throw new InvalidOperationException("Cannot issue a token without a security stamp.");
 
             if (roles.Count == 0)
             {
@@ -449,7 +450,9 @@ namespace API.Controllers
                 new Claim(ClaimTypes.NameIdentifier, user.Id),
                 new Claim(ClaimTypes.Email, user.Email!),
                 new Claim(ClaimTypes.Name, $"{user.FirstName} {user.LastName}"),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+                new Claim(TokenRevocationService.CredentialVersionClaim,
+                    TokenRevocationService.CredentialVersion(user.SecurityStamp))
             };
 
             foreach (var role in roles)

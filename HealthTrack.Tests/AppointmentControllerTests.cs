@@ -67,6 +67,7 @@ public class AppointmentControllerTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(doctorsUrl)).StatusCode);
 
         client.DefaultRequestHeaders.Add("X-Test-Role", "Doctor");
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/Appointment/patients/other")).StatusCode);
         var created = await client.PostAsJsonAsync(patientUrl,
             new AppointmentInsertRequest { AppointmentDate = day.AddHours(8), AppointmentType = "Kontrola" });
         Assert.Equal(HttpStatusCode.OK, created.StatusCode);
@@ -92,6 +93,8 @@ public class AppointmentControllerTests
 
         client.DefaultRequestHeaders.Remove("X-Test-Role");
         client.DefaultRequestHeaders.Add("X-Test-Role", "Patient");
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(patientUrl)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/Appointment/patients/other")).StatusCode);
         var notifications = await client.GetFromJsonAsync<List<NotificationModel>>("/api/Notification/patient");
         var cancellation = Assert.Single(notifications!, n => n.Title == "Doktor je otkazao termin");
         Assert.Equal("patient", cancellation.UserId);
@@ -124,6 +127,9 @@ public class AppointmentControllerTests
         Assert.Equal(HttpStatusCode.OK, (await client.DeleteAsync($"/api/Appointment/{patientAppointment.Id}")).StatusCode);
         appointments = await client.GetFromJsonAsync<List<AppointmentModel>>(patientUrl);
         Assert.Equal("Otkazan", appointments!.Single(a => a.Id == patientAppointment.Id).Status);
+        client.DefaultRequestHeaders.Remove("X-Test-Role");
+        client.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(patientUrl)).StatusCode);
     }
 
     private sealed class TestAuthenticationHandler(

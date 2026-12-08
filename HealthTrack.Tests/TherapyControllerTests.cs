@@ -56,8 +56,10 @@ public class TherapyControllerTests
         const string myUrl = "/api/Therapy/me";
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(patientUrl)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(myUrl)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync(patientUrl, new TherapyInsertRequest())).StatusCode);
 
         client.DefaultRequestHeaders.Add("X-Test-Role", "Doctor");
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/Therapy/patients/other")).StatusCode);
         var created = await client.PostAsJsonAsync(patientUrl, new TherapyInsertRequest
         {
             TherapyName = "Medication", Dosage = "10 mg", SideEffects = "Nausea"
@@ -76,6 +78,10 @@ public class TherapyControllerTests
 
         client.DefaultRequestHeaders.Remove("X-Test-Role");
         client.DefaultRequestHeaders.Add("X-Test-Role", "Patient");
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(patientUrl)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/Therapy/patients/other")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(patientUrl, new TherapyInsertRequest { TherapyName = "Not allowed" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/Therapy/patients/other", new TherapyInsertRequest { TherapyName = "Not allowed" })).StatusCode);
         var forbiddenUpdate = await client.PutAsJsonAsync(updateUrl, new TherapyUpdateRequest { TherapyName = "Medication" });
         Assert.Equal(HttpStatusCode.Forbidden, forbiddenUpdate.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.DeleteAsync(updateUrl)).StatusCode);
@@ -104,6 +110,10 @@ public class TherapyControllerTests
         Assert.Equal(HttpStatusCode.OK, (await client.DeleteAsync(updateUrl)).StatusCode);
         therapies = await client.GetFromJsonAsync<List<TherapyModel>>(patientUrl);
         Assert.Empty(therapies!);
+        client.DefaultRequestHeaders.Remove("X-Test-Role");
+        client.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(patientUrl)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(patientUrl, new TherapyInsertRequest())).StatusCode);
     }
 
     private sealed class TestAuthenticationHandler(

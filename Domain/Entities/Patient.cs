@@ -12,6 +12,7 @@ namespace Domain.Entities
         public string? EmergencyContact { get; set; }
         public string? BloodType { get; set; }
         public bool HeartRiskEmailEnabled { get; set; }
+        public bool InAppNotificationsEnabled { get; set; } = true;
 
         // Navigation properties
         public ICollection<Therapy>? Therapies { get; set; }
@@ -22,4 +23,3 @@ namespace Domain.Entities
         public ICollection<PatientParameter>? PatientParameters { get; set; }
     }
 }
-

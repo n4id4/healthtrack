@@ -2,6 +2,17 @@ import '../models/notification_model.dart';
 import 'base_api_service.dart';
 
 class NotificationService extends BaseApiService {
+  Future<bool> getPatientPreference() => get<bool>(
+    '/Notification/patient/preference',
+    fromJson: (json) => json['enabled'] as bool,
+  );
+
+  Future<bool> setPatientPreference(bool enabled) => put<bool>(
+    '/Notification/patient/preference',
+    body: {'enabled': enabled},
+    fromJson: (json) => json['enabled'] as bool,
+  );
+
   Future<List<NotificationModel>> getPatientNotifications({
     int take = 50,
   }) async {

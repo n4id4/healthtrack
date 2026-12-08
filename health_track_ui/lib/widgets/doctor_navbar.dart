@@ -1,10 +1,9 @@
 import 'doctor_notification_badge.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import '../utils/logout.dart';
 import '../utils/app_theme.dart';
 import '../utils/app_routes.dart';
 import '../l10n/app_localizations.dart';
-import '../providers/auth_provider.dart';
 import '../screens/doctor/doctor_notifications_screen.dart';
 import 'language_switcher.dart';
 
@@ -215,7 +214,6 @@ class DoctorNavBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   void _showProfileMenu(BuildContext context) {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final l10n = AppLocalizations.of(context);
 
     showMenu<void>(
@@ -262,11 +260,7 @@ class DoctorNavBar extends StatelessWidget implements PreferredSizeWidget {
           ),
           onTap: () {
             Future.microtask(() async {
-              await authProvider.logout();
-              if (!context.mounted) return;
-              Navigator.of(
-                context,
-              ).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+              await logoutAndNavigate(context);
             });
           },
         ),

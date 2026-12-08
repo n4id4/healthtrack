@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import '../../utils/logout.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../../providers/auth_provider.dart';
 import '../../services/auth_service.dart';
-import '../../utils/app_routes.dart';
 import '../../utils/app_theme.dart';
 import '../../widgets/doctor_navbar.dart';
 import '../../widgets/language_switcher.dart';
@@ -64,11 +62,7 @@ class _DoctorSettingsScreenState extends State<DoctorSettingsScreen> {
     try {
       await _authService.confirmPasswordChange(code: code, newPassword: next);
       if (!mounted) return;
-      _passwordCodeController.clear();
-      _newPasswordController.clear();
-      _confirmPasswordController.clear();
-      setState(() => _passwordCodeSent = false);
-      _showMessage('Lozinka je uspješno promijenjena.');
+      await finishPasswordChange(context);
     } catch (e) {
       if (mounted) _showMessage(e.toString().replaceAll('Exception: ', ''));
     } finally {
@@ -83,11 +77,7 @@ class _DoctorSettingsScreenState extends State<DoctorSettingsScreen> {
   }
 
   Future<void> _logout() async {
-    await Provider.of<AuthProvider>(context, listen: false).logout();
-    if (!mounted) return;
-    Navigator.of(
-      context,
-    ).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+    await logoutAndNavigate(context);
   }
 
   @override

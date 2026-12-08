@@ -12,15 +12,24 @@ namespace API.Controllers
     public class TherapyController(ITherapyService therapyService) : ControllerBase
     {
         [HttpPost("patients/{patientId}")]
+        [Authorize(Roles = "Doctor")]
         public IActionResult AddTherapy(string patientId, [FromBody] TherapyInsertRequest request)
         {
-            therapyService.AddTherapy(patientId, request);
-            return Ok(new { success = true });
+            try
+            {
+                therapyService.AddTherapy(patientId, request);
+                return Ok(new { success = true });
+            }
+            catch (MedicationCatalogConflictException ex) { return Conflict(new { message = ex.Message }); }
         }
 
         [HttpGet("patients/{patientId}")]
+        [Authorize(Roles = "Doctor,Patient")]
         public IActionResult GetTherapies(string patientId)
         {
+            if (!PatientAccess.CanRead(User, patientId))
+                return Forbid();
+
             return Ok(therapyService.GetTherapies(patientId));
         }
 
@@ -28,7 +37,8 @@ namespace API.Controllers
         [Authorize(Roles = "Doctor")]
         public IActionResult UpdateTherapy(string patientId, int therapyId, [FromBody] TherapyUpdateRequest request)
         {
-            return Ok(therapyService.UpdateTherapy(patientId, therapyId, request));
+            try { return Ok(therapyService.UpdateTherapy(patientId, therapyId, request)); }
+            catch (MedicationCatalogConflictException ex) { return Conflict(new { message = ex.Message }); }
         }
 
         [HttpDelete("patients/{patientId}/{therapyId:int}")]

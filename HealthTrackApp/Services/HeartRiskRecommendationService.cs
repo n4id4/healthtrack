@@ -75,7 +75,7 @@ public class HeartRiskRecommendationService
         var patient = await _db.Patients
             .AsNoTracking()
             .Where(p => p.Id == patientId)
-            .Select(p => new { p.Email, p.HeartRiskEmailEnabled })
+            .Select(p => new { p.Email, p.HeartRiskEmailEnabled, p.InAppNotificationsEnabled })
             .FirstOrDefaultAsync(cancellationToken);
 
         var sendEmail = patient is { HeartRiskEmailEnabled: true }
@@ -91,15 +91,18 @@ public class HeartRiskRecommendationService
             CreatedAt = DateTime.UtcNow
         });
 
-        _db.Notifications.Add(new Notification
+        if (patient?.InAppNotificationsEnabled == true)
         {
-            UserId = patientId,
-            Title = title,
-            Message = message,
-            Type = high ? "Alert" : "Warning",
-            SendEmail = sendEmail,
-            CreatedAt = DateTime.UtcNow
-        });
+            _db.Notifications.Add(new Notification
+            {
+                UserId = patientId,
+                Title = title,
+                Message = message,
+                Type = high ? "Alert" : "Warning",
+                SendEmail = sendEmail,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
 
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -123,4 +126,3 @@ public class HeartRiskRecommendationService
         return new(band, true);
     }
 }
-

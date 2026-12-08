@@ -29,6 +29,11 @@ namespace API.Controllers
                 {
                     message = "Obavijest je sačuvana, ali email nije mogao biti isporučen."
                 }),
+                AppointmentReminderStatus.SuppressedEmailFailed => StatusCode(502, new { message = "Pacijent je isključio obavijesti u aplikaciji, a e-mail nije mogao biti isporučen." }),
+                AppointmentReminderStatus.Suppressed => Ok(new { success = false, message = "Pacijent je isključio obavijesti u aplikaciji; podsjetnik nije poslan." }),
+                AppointmentReminderStatus.SuppressedNoEmailAddress => Ok(new { success = false, message = "Pacijent je isključio obavijesti u aplikaciji i nema e-mail adresu; podsjetnik nije poslan." }),
+                AppointmentReminderStatus.SuppressedQueued => Ok(new { success = true, message = "Pacijent je isključio obavijesti u aplikaciji; e-mail čeka slanje." }),
+                AppointmentReminderStatus.SuppressedSent => Ok(new { success = true, message = "Pacijent je isključio obavijesti u aplikaciji; e-mail je prihvaćen od pružaoca usluge." }),
                 AppointmentReminderStatus.Queued => Ok(new { success = true, message = "Obavijest je sačuvana, a e-mail čeka slanje." }),
                 AppointmentReminderStatus.NoEmailAddress => Ok(new { success = true, message = "Obavijest je sačuvana, ali pacijent nema e-mail adresu." }),
                 AppointmentReminderStatus.NotificationOnly => Ok(new { success = true, message = "Obavijest je sačuvana." }),

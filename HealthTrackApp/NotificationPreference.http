@@ -1,0 +1,13 @@
+@baseUrl = http://localhost:5183
+@patientToken = REPLACE_WITH_PATIENT_TOKEN
+
+### Read the authenticated patient's preference
+GET {{baseUrl}}/api/Notification/patient/preference
+Authorization: Bearer {{patientToken}}
+
+### Turn off new in-app notifications
+PUT {{baseUrl}}/api/Notification/patient/preference
+Authorization: Bearer {{patientToken}}
+Content-Type: application/json
+
+{"enabled": false}

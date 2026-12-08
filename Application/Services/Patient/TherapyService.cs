@@ -4,6 +4,7 @@ using Domain.Entities;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 
 namespace Application.Services.Patient
 {
@@ -20,6 +21,14 @@ namespace Application.Services.Patient
 
         public void AddTherapy(string patientId, TherapyInsertRequest request)
         {
+            using var transaction = dbContext.Database.IsRelational()
+                ? dbContext.Database.BeginTransaction(IsolationLevel.Serializable) : null;
+            AddTherapyCore(patientId, request);
+            transaction?.Commit();
+        }
+
+        private void AddTherapyCore(string patientId, TherapyInsertRequest request)
+        {
             var patient = _userManager.Users.OfType<Domain.Entities.Patient>()
                 .FirstOrDefault(p => p.Id == patientId);
 
@@ -30,8 +39,9 @@ namespace Application.Services.Patient
             if (string.IsNullOrWhiteSpace(normalizedTherapyName))
                 throw new Exception("Therapy name is required");
 
+            var normalizedName = normalizedTherapyName.ToUpperInvariant();
             var medication = dbContext.Medications
-                .FirstOrDefault(m => m.Name == normalizedTherapyName);
+                .FirstOrDefault(m => m.Name.ToUpper() == normalizedName);
 
             if (medication == null)
             {
@@ -47,10 +57,10 @@ namespace Application.Services.Patient
                 dbContext.Medications.Add(medication);
                 dbContext.SaveChanges();
             }
-            else if (request.SideEffects != null)
+            else if (request.SideEffects != null &&
+                     NormalizeOptional(request.SideEffects) != NormalizeOptional(medication.SideEffects))
             {
-                medication.SideEffects = NormalizeOptional(request.SideEffects);
-                dbContext.SaveChanges();
+                throw new MedicationCatalogConflictException("Nuspojave postojećeg lijeka nije moguće mijenjati kroz terapiju.");
             }
 
             var therapy = new Therapy
@@ -191,6 +201,15 @@ namespace Application.Services.Patient
 
         public TherapyModel UpdateTherapy(string patientId, int therapyId, TherapyUpdateRequest request)
         {
+            using var transaction = dbContext.Database.IsRelational()
+                ? dbContext.Database.BeginTransaction(IsolationLevel.Serializable) : null;
+            var result = UpdateTherapyCore(patientId, therapyId, request);
+            transaction?.Commit();
+            return result;
+        }
+
+        private TherapyModel UpdateTherapyCore(string patientId, int therapyId, TherapyUpdateRequest request)
+        {
             var therapy = dbContext.Therapies
                 .Include(t => t.Medication)
                 .FirstOrDefault(t => t.Id == therapyId && t.PatientId == patientId);
@@ -204,8 +223,9 @@ namespace Application.Services.Patient
                 throw new Exception("Therapy name is required.");
             }
 
+            var normalizedName = normalizedTherapyName.ToUpperInvariant();
             var medication = dbContext.Medications
-                .FirstOrDefault(m => m.Name == normalizedTherapyName);
+                .FirstOrDefault(m => m.Name.ToUpper() == normalizedName);
 
             if (medication == null)
             {
@@ -221,9 +241,10 @@ namespace Application.Services.Patient
                 dbContext.Medications.Add(medication);
                 dbContext.SaveChanges();
             }
-            else if (request.SideEffects != null)
+            else if (request.SideEffects != null &&
+                     NormalizeOptional(request.SideEffects) != NormalizeOptional(medication.SideEffects))
             {
-                medication.SideEffects = NormalizeOptional(request.SideEffects);
+                throw new MedicationCatalogConflictException("Nuspojave postojećeg lijeka nije moguće mijenjati kroz terapiju.");
             }
 
             therapy.MedicationId = medication.Id;

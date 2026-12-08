@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/medication_name_field.dart';
 import 'package:intl/intl.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/appointment_model.dart';
@@ -1353,11 +1354,9 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      TextField(
+                      MedicationNameField(
                         controller: nameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Naziv terapije',
-                        ),
+                        sideEffectsController: sideEffectsController,
                       ),
                       const SizedBox(height: 10),
                       TextField(

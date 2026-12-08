@@ -23,9 +23,7 @@ class AuthService extends BaseApiService {
   }
 
   Future<void> logout() async {
-    // Ovdje možete dodati poziv backend-u ako imate logout endpoint
-    // Za sada samo čistimo lokalno stanje
-    return;
+    await postVoid('/Auth/logout', body: {}, allowUnauthorized: true);
   }
 
   Future<void> changePassword({

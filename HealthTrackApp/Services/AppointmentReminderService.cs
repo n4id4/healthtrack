@@ -5,7 +5,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace API.Services;
 
-public enum AppointmentReminderStatus { Sent, Queued, NotificationOnly, NoEmailAddress, NotFound, EmailFailed }
+public enum AppointmentReminderStatus
+{
+    Sent, Queued, NotificationOnly, NoEmailAddress, NotFound, EmailFailed,
+    Suppressed, SuppressedNoEmailAddress, SuppressedQueued, SuppressedSent, SuppressedEmailFailed
+}
 
 public class AppointmentReminderService(
     ApplicationDbContext db,
@@ -38,15 +42,19 @@ public class AppointmentReminderService(
         var patientEmail = appointment.Patient?.Email;
         var sendEmail = request.SendEmail && !string.IsNullOrWhiteSpace(patientEmail);
 
-        db.Notifications.Add(new Notification
+        var inAppEnabled = appointment.Patient?.InAppNotificationsEnabled == true;
+        if (inAppEnabled)
         {
-            UserId = appointment.PatientId,
-            Title = title,
-            Message = message,
-            Type = "Reminder",
-            SendEmail = sendEmail,
-            CreatedAt = DateTime.UtcNow
-        });
+            db.Notifications.Add(new Notification
+            {
+                UserId = appointment.PatientId,
+                Title = title,
+                Message = message,
+                Type = "Reminder",
+                SendEmail = sendEmail,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
         var encoded = System.Net.WebUtility.HtmlEncode(message).Replace("\n", "<br/>");
         if (sendEmail && configuration.GetValue<bool>("AppointmentEmailQueue:Enabled"))
         {
@@ -63,9 +71,11 @@ public class AppointmentReminderService(
         await db.SaveChangesAsync(cancellationToken);
 
         if (!sendEmail)
-            return request.SendEmail ? AppointmentReminderStatus.NoEmailAddress : AppointmentReminderStatus.NotificationOnly;
+            return request.SendEmail
+                ? (inAppEnabled ? AppointmentReminderStatus.NoEmailAddress : AppointmentReminderStatus.SuppressedNoEmailAddress)
+                : (inAppEnabled ? AppointmentReminderStatus.NotificationOnly : AppointmentReminderStatus.Suppressed);
         if (configuration.GetValue<bool>("AppointmentEmailQueue:Enabled"))
-            return AppointmentReminderStatus.Queued;
+            return inAppEnabled ? AppointmentReminderStatus.Queued : AppointmentReminderStatus.SuppressedQueued;
 
         try
         {
@@ -75,12 +85,12 @@ public class AppointmentReminderService(
                 $"{message}\n\nHealthTrack",
                 $"<p>{encoded}</p><p>HealthTrack</p>",
                 cancellationToken);
-            return AppointmentReminderStatus.Sent;
+            return inAppEnabled ? AppointmentReminderStatus.Sent : AppointmentReminderStatus.SuppressedSent;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             logger.LogWarning(exception, "Appointment reminder email for {AppointmentId} failed.", appointmentId);
-            return AppointmentReminderStatus.EmailFailed;
+            return inAppEnabled ? AppointmentReminderStatus.EmailFailed : AppointmentReminderStatus.SuppressedEmailFailed;
         }
     }
 }

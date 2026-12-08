@@ -38,12 +38,18 @@ namespace Application.Services.Base
         {
             List<TModel> result = new List<TModel>();
 
-            var queryable = dbContext.Set<TDbEntity>().AsQueryable();
+            var queryable = AddFilter(search, dbContext.Set<TDbEntity>().AsQueryable());
 
             int count = queryable.Count();
 
-            if (search?.PageSize.HasValue == true && search?.Page.HasValue == true)
-                queryable = queryable.Skip(search.Page.Value * search.PageSize.Value).Take(search.PageSize.Value);
+            if (search.PageSize.HasValue && search.Page.HasValue)
+            {
+                var offset = (long)search.Page.Value * search.PageSize.Value;
+                if (offset >= count)
+                    return new PagedResult<TModel> { TotalCount = count };
+
+                queryable = OrderForPaging(queryable).Skip((int)offset).Take(search.PageSize.Value);
+            }
 
             var lst = queryable.ToList();
 
@@ -59,6 +65,16 @@ namespace Application.Services.Base
         public virtual IQueryable<TDbEntity> AddFilter(TSearch search, IQueryable<TDbEntity> query)
         {
             return query;
+        }
+
+        protected virtual IQueryable<TDbEntity> OrderForPaging(IQueryable<TDbEntity> query)
+        {
+            var key = dbContext.Model.FindEntityType(typeof(TDbEntity))?.FindPrimaryKey();
+            if (key == null || key.Properties.Count != 1)
+                throw new InvalidOperationException("Paging requires a single-column primary key.");
+
+            var keyName = key.Properties[0].Name;
+            return query.OrderBy(entity => Microsoft.EntityFrameworkCore.EF.Property<TKey>(entity, keyName));
         }
     }
 }

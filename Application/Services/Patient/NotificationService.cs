@@ -16,6 +16,20 @@ namespace Application.Services.Patient
             this.dbContext = dbContext;
         }
 
+        public async Task<bool?> GetPatientPreferenceAsync(string patientId, CancellationToken cancellationToken) =>
+            await dbContext.Patients.Where(p => p.Id == patientId)
+                .Select(p => (bool?)p.InAppNotificationsEnabled)
+                .SingleOrDefaultAsync(cancellationToken);
+
+        public async Task<bool?> SetPatientPreferenceAsync(string patientId, bool enabled, CancellationToken cancellationToken)
+        {
+            var patient = await dbContext.Patients.SingleOrDefaultAsync(p => p.Id == patientId, cancellationToken);
+            if (patient == null) return null;
+            patient.InAppNotificationsEnabled = enabled;
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return enabled;
+        }
+
         public List<NotificationModel> GetDoctorNotifications(string doctorId, int take = 10)
         {
             var now = DateTime.UtcNow;
@@ -88,9 +102,11 @@ namespace Application.Services.Patient
         public List<NotificationModel> GetPatientNotifications(string patientId, int take = 50)
         {
             var now = DateTime.UtcNow;
+            var enabled = dbContext.Patients
+                .Any(p => p.Id == patientId && p.InAppNotificationsEnabled);
             var upcomingAppointments = dbContext.Appointments
                 .Include(a => a.Doctor)
-                .Where(a => a.PatientId == patientId &&
+                .Where(a => enabled && a.PatientId == patientId &&
                     a.AppointmentDate >= now &&
                     a.Status != "Cancelled" &&
                     a.Status != "Otkazan")

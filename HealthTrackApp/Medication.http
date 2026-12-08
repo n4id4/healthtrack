@@ -1,0 +1,29 @@
+@baseUrl = http://localhost:5183
+@token = replace-with-admin-or-doctor-token
+@id = 1
+
+### List and search (admin or doctor)
+GET {{baseUrl}}/api/Medication?search=example
+Authorization: Bearer {{token}}
+
+### Read (admin or doctor)
+GET {{baseUrl}}/api/Medication/{{id}}
+Authorization: Bearer {{token}}
+
+### Add (admin or doctor)
+POST {{baseUrl}}/api/Medication
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name":"Example medication","description":"Example information","sideEffects":"Example","dosage":"10 mg"}
+
+### Edit an unused medication (admin)
+PUT {{baseUrl}}/api/Medication/{{id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name":"Example medication","description":"Updated information","sideEffects":"Example","dosage":"10 mg"}
+
+### Delete an unused medication (admin)
+DELETE {{baseUrl}}/api/Medication/{{id}}
+Authorization: Bearer {{token}}

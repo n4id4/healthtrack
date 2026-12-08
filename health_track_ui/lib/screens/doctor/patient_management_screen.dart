@@ -9,7 +9,9 @@ import '../../models/patient_model.dart';
 import '../../services/patient_service.dart';
 
 class PatientManagementScreen extends StatefulWidget {
-  const PatientManagementScreen({super.key});
+  const PatientManagementScreen({super.key, this.patientService});
+
+  final PatientService? patientService;
 
   @override
   State<PatientManagementScreen> createState() =>
@@ -17,7 +19,7 @@ class PatientManagementScreen extends StatefulWidget {
 }
 
 class _PatientManagementScreenState extends State<PatientManagementScreen> {
-  final _patientService = PatientService();
+  late final _patientService = widget.patientService ?? PatientService();
   final _searchController = TextEditingController();
 
   List<PatientModel> _allPatients = [];
@@ -53,15 +55,19 @@ class _PatientManagementScreenState extends State<PatientManagementScreen> {
   }
 
   List<PatientModel> _filterPatients() {
-    final query = _searchController.text.toLowerCase();
+    final query = _searchController.text
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'\s+'), ' ');
     if (query.isEmpty) return _allPatients;
 
     return _allPatients
         .where(
-          (patient) =>
-              patient.fullName.toLowerCase().contains(query) ||
-              patient.email.toLowerCase().contains(query) ||
-              (patient.phoneNumber?.contains(query) ?? false),
+          (patient) => patient.fullName
+              .trim()
+              .toLowerCase()
+              .replaceAll(RegExp(r'\s+'), ' ')
+              .contains(query),
         )
         .toList();
   }

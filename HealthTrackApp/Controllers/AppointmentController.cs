@@ -12,8 +12,12 @@ namespace API.Controllers
     public class AppointmentController(IAppointmentService appointmentService) : ControllerBase
     {
         [HttpGet("patients/{patientId}")]
+        [Authorize(Roles = "Doctor,Patient")]
         public IActionResult GetAppointments(string patientId)
         {
+            if (!PatientAccess.CanRead(User, patientId))
+                return Forbid();
+
             return Ok(appointmentService.GetAppointments(patientId));
         }
 

@@ -1,4 +1,5 @@
- import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import '../../utils/logout.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -10,14 +11,21 @@ import '../../models/patient_update_request.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/patient_service.dart';
-import '../../utils/app_routes.dart';
+import '../../services/notification_service.dart';
 import '../../utils/app_theme.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/form_label.dart';
 import '../../widgets/language_switcher.dart';
 
 class PatientProfileSettingsScreen extends StatefulWidget {
-  const PatientProfileSettingsScreen({super.key});
+  const PatientProfileSettingsScreen({
+    super.key,
+    this.patientService,
+    this.notificationService,
+  });
+
+  final PatientService? patientService;
+  final NotificationService? notificationService;
 
   @override
   State<PatientProfileSettingsScreen> createState() =>
@@ -26,7 +34,10 @@ class PatientProfileSettingsScreen extends StatefulWidget {
 
 class _PatientProfileSettingsScreenState
     extends State<PatientProfileSettingsScreen> {
-  final PatientService _patientService = PatientService();
+  late final PatientService _patientService =
+      widget.patientService ?? PatientService();
+  late final NotificationService _notificationService =
+      widget.notificationService ?? NotificationService();
   final AuthService _authService = AuthService();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _firstNameController = TextEditingController();
@@ -47,7 +58,8 @@ class _PatientProfileSettingsScreenState
   bool _isLoading = true;
   bool _isSaving = false;
   bool _passwordCodeSent = false;
-  bool _notificationsEnabled = true;
+  bool? _notificationsEnabled;
+  bool _isSavingNotificationPreference = false;
   String? _errorMessage;
 
   @override
@@ -104,11 +116,7 @@ class _PatientProfileSettingsScreenState
         newPassword: newPassword,
       );
       if (!mounted) return;
-      _passwordCodeController.clear();
-      _newPasswordController.clear();
-      _confirmPasswordController.clear();
-      setState(() => _passwordCodeSent = false);
-      _showMessage('Lozinka je uspješno promijenjena.');
+      await finishPasswordChange(context);
     } catch (error) {
       if (mounted) {
         _showMessage(error.toString().replaceAll('Exception: ', ''));
@@ -125,11 +133,7 @@ class _PatientProfileSettingsScreenState
   }
 
   Future<void> _logout() async {
-    await Provider.of<AuthProvider>(context, listen: false).logout();
-    if (!mounted) return;
-    Navigator.of(
-      context,
-    ).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+    await logoutAndNavigate(context);
   }
 
   Widget _settingsCard({
@@ -232,14 +236,30 @@ class _PatientProfileSettingsScreenState
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 secondary: const Icon(Icons.notifications_outlined),
-                title: const Text('Obavijesti'),
-                subtitle: const Text(
-                  'Primajte obavijesti o terminima i promjenama.',
+                title: Text(Localizations.localeOf(context).languageCode == 'bs'
+                    ? 'Obavijesti'
+                    : 'Notifications'),
+                subtitle: Text(
+                  Localizations.localeOf(context).languageCode == 'bs'
+                      ? 'Nove obavijesti u aplikaciji. E-mail postavke se ne mijenjaju.'
+                      : 'New in-app notifications. Email settings are unchanged.',
                 ),
-                value: _notificationsEnabled,
-                onChanged: (value) =>
-                    setState(() => _notificationsEnabled = value),
+                value: _notificationsEnabled ?? false,
+                onChanged:
+                    _notificationsEnabled == null ||
+                        _isSavingNotificationPreference
+                    ? null
+                    : _saveNotificationPreference,
               ),
+              if (_notificationsEnabled == null)
+                TextButton(
+                  onPressed: _isSavingNotificationPreference
+                      ? null
+                      : _loadNotificationPreference,
+                  child: Text(Localizations.localeOf(context).languageCode == 'bs'
+                      ? 'Učitaj postavku obavijesti'
+                      : 'Load notification preference'),
+                ),
             ],
           ),
         ),
@@ -305,12 +325,43 @@ class _PatientProfileSettingsScreenState
         _bloodType = _normalizeBloodType(profile.bloodType);
         _isLoading = false;
       });
+      await _loadNotificationPreference();
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _errorMessage = error.toString().replaceAll('Exception: ', '');
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _loadNotificationPreference() async {
+    setState(() => _isSavingNotificationPreference = true);
+    try {
+      final enabled = await _notificationService.getPatientPreference();
+      if (mounted) setState(() => _notificationsEnabled = enabled);
+    } catch (error) {
+      if (mounted)
+        _showMessage(
+          '${Localizations.localeOf(context).languageCode == 'bs' ? 'Postavku obavijesti nije moguće učitati' : 'Could not load notification preference'}: ${error.toString().replaceAll('Exception: ', '')}',
+        );
+    } finally {
+      if (mounted) setState(() => _isSavingNotificationPreference = false);
+    }
+  }
+
+  Future<void> _saveNotificationPreference(bool enabled) async {
+    setState(() => _isSavingNotificationPreference = true);
+    try {
+      final saved = await _notificationService.setPatientPreference(enabled);
+      if (mounted) setState(() => _notificationsEnabled = saved);
+    } catch (error) {
+      if (mounted)
+        _showMessage(
+          '${Localizations.localeOf(context).languageCode == 'bs' ? 'Postavku obavijesti nije moguće sačuvati' : 'Could not save notification preference'}: ${error.toString().replaceAll('Exception: ', '')}',
+        );
+    } finally {
+      if (mounted) setState(() => _isSavingNotificationPreference = false);
     }
   }
 
@@ -436,7 +487,20 @@ class _PatientProfileSettingsScreenState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: AppSpacing.md),
+            OutlinedButton.icon(
+              onPressed: _logout,
+              icon: const Icon(Icons.logout),
+              label: Text(l10n.logout),
+            ),
+          ],
+        ),
+      );
     }
     if (_errorMessage != null) {
       return Center(
@@ -448,6 +512,12 @@ class _PatientProfileSettingsScreenState
               Text(_errorMessage!, textAlign: TextAlign.center),
               const SizedBox(height: AppSpacing.md),
               OutlinedButton(onPressed: _loadProfile, child: Text(l10n.retry)),
+              const SizedBox(height: AppSpacing.md),
+              OutlinedButton.icon(
+                onPressed: _logout,
+                icon: const Icon(Icons.logout),
+                label: Text(l10n.logout),
+              ),
             ],
           ),
         ),

@@ -27,12 +27,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   // Patient specific
   final _emergencyContactController = TextEditingController();
 
-  // Doctor specific
-  final _specializationController = TextEditingController();
-  final _departmentController = TextEditingController();
-
   DateTime? _selectedDate;
-  String _selectedRole = 'Patient';
   String? _selectedGender;
   String? _selectedBloodType;
   bool _obscurePassword = true;
@@ -59,13 +54,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _phoneController.dispose();
     _addressController.dispose();
     _emergencyContactController.dispose();
-    _specializationController.dispose();
-    _departmentController.dispose();
     super.dispose();
-  }
-
-  List<String> _getRoles(AppLocalizations l10n) {
-    return ['Patient', 'Doctor', 'Admin'];
   }
 
   List<String> _getGenders(AppLocalizations l10n) {
@@ -127,18 +116,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
         phoneNumber: _phoneController.text.trim().isEmpty
             ? null
             : _phoneController.text.trim(),
-        role: _selectedRole,
         gender: genderForApi,
         emergencyContact: _emergencyContactController.text.trim().isEmpty
             ? null
             : _emergencyContactController.text.trim(),
         bloodType: _selectedBloodType,
-        specialization: _specializationController.text.trim().isEmpty
-            ? null
-            : _specializationController.text.trim(),
-        department: _departmentController.text.trim().isEmpty
-            ? null
-            : _departmentController.text.trim(),
       );
 
       final success = await authProvider.register(request);
@@ -190,31 +172,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Role selection
-                    DropdownButtonFormField<String>(
-                      initialValue: _selectedRole,
-                      decoration: InputDecoration(
-                        labelText: l10n.userType,
-                        prefixIcon: const Icon(Icons.person_outline),
-                        border: const OutlineInputBorder(),
-                      ),
-                      items: _getRoles(l10n).map((role) {
-                        String displayRole = role;
-                        if (role == 'Patient') displayRole = l10n.patient;
-                        if (role == 'Doctor') displayRole = l10n.doctor;
-                        if (role == 'Admin') displayRole = l10n.admin;
-
-                        return DropdownMenuItem(
-                          value: role,
-                          child: Text(displayRole),
-                        );
-                      }).toList(),
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedRole = value!;
-                        });
-                      },
-                    ),
+                    Text(l10n.patientRegistrationInfo),
                     const SizedBox(height: 16),
 
                     // First Name
@@ -382,7 +340,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 16),
 
                     // Patient specific fields
-                    if (_selectedRole == 'Patient') ...[
+                    ...[
                       DropdownButtonFormField<String>(
                         initialValue: _selectedGender,
                         decoration: InputDecoration(
@@ -431,31 +389,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         decoration: InputDecoration(
                           labelText: l10n.emergencyContactOptional,
                           prefixIcon: const Icon(Icons.emergency_outlined),
-                          border: const OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-
-                    // Doctor specific fields
-                    if (_selectedRole == 'Doctor') ...[
-                      TextFormField(
-                        controller: _specializationController,
-                        decoration: InputDecoration(
-                          labelText: l10n.specialization,
-                          prefixIcon: const Icon(
-                            Icons.medical_services_outlined,
-                          ),
-                          border: const OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      TextFormField(
-                        controller: _departmentController,
-                        decoration: InputDecoration(
-                          labelText: l10n.department,
-                          prefixIcon: const Icon(Icons.business_outlined),
                           border: const OutlineInputBorder(),
                         ),
                       ),

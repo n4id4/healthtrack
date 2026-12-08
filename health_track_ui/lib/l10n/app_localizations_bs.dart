@@ -14,6 +14,9 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get logout => 'Odjavi se';
+  @override
+  String get logoutFailed =>
+      'Odjava nije uspjela. Provjerite vezu i pokušajte ponovo.';
 
   @override
   String get email => 'Email';
@@ -88,6 +91,10 @@ class AppLocalizationsBs extends AppLocalizations {
   String get registrationTitle => 'Registracija';
 
   @override
+  String get patientRegistrationInfo =>
+      'Registracija je dostupna za pacijente. Doktorski račun kreira administrator.';
+
+  @override
   String get registerSuccess => 'Uspješno ste se registrovali!';
 
   @override
@@ -112,6 +119,10 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get passwordResetSuccess => 'Lozinka je uspješno promijenjena.';
+  @override
+  String get passwordChangedSignIn => 'Lozinka je uspješno promijenjena. Prijavite se novom lozinkom.';
+  @override
+  String get passwordChangeSessionError => 'Lozinka je promijenjena, ali lokalnu prijavu nije moguće ukloniti. Pokušajte se odjaviti.';
 
   @override
   String get emailVerificationCode => 'Kod iz emaila';

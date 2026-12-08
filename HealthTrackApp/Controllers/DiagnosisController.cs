@@ -11,6 +11,7 @@ namespace API.Controllers
     public class DiagnosisController(IDiagnosisService diagnosisService) : ControllerBase
     {
         [HttpPost("patients/{patientId}")]
+        [Authorize(Roles = "Doctor")]
         public IActionResult AddDiagnosis(string patientId, [FromBody] DiagnosisInsertRequest request)
         {
             diagnosisService.AddDiagnosis(patientId, request);
@@ -18,8 +19,12 @@ namespace API.Controllers
         }
 
         [HttpGet("patients/{patientId}")]
+        [Authorize(Roles = "Doctor,Patient")]
         public IActionResult GetDiagnoses(string patientId)
         {
+            if (!PatientAccess.CanRead(User, patientId))
+                return Forbid();
+
             return Ok(diagnosisService.GetDiagnoses(patientId));
         }
 

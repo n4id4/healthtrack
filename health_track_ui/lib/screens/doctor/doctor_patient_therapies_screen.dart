@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/therapy_model.dart';
 import '../../services/therapy_service.dart';
 import '../../widgets/doctor_bottom_navbar.dart';
+import '../../widgets/medication_name_field.dart';
 
 class DoctorPatientTherapiesScreen extends StatefulWidget {
   final String patientId;
@@ -182,11 +183,9 @@ class _DoctorPatientTherapiesScreenState
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      TextField(
+                      MedicationNameField(
                         controller: nameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Naziv lijeka',
-                        ),
+                        sideEffectsController: sideEffectsController,
                       ),
                       const SizedBox(height: 10),
                       TextField(

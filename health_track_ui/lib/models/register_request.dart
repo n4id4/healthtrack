@@ -6,16 +6,11 @@ class RegisterRequest {
   final DateTime dateOfBirth;
   final String? address;
   final String? phoneNumber;
-  final String role;
 
   // Patient specific fields
   final String? gender;
   final String? emergencyContact;
   final String? bloodType;
-
-  // Doctor specific fields
-  final String? specialization;
-  final String? department;
 
   RegisterRequest({
     required this.email,
@@ -25,12 +20,9 @@ class RegisterRequest {
     required this.dateOfBirth,
     this.address,
     this.phoneNumber,
-    required this.role,
     this.gender,
     this.emergencyContact,
     this.bloodType,
-    this.specialization,
-    this.department,
   });
 
   Map<String, dynamic> toJson() {
@@ -40,7 +32,6 @@ class RegisterRequest {
       'firstName': firstName,
       'lastName': lastName,
       'dateOfBirth': dateOfBirth.toIso8601String(),
-      'role': role,
     };
 
     if (address != null) json['address'] = address;
@@ -50,10 +41,6 @@ class RegisterRequest {
     if (gender != null) json['gender'] = gender;
     if (emergencyContact != null) json['emergencyContact'] = emergencyContact;
     if (bloodType != null) json['bloodType'] = bloodType;
-
-    // Doctor fields
-    if (specialization != null) json['specialization'] = specialization;
-    if (department != null) json['department'] = department;
 
     return json;
   }

@@ -53,7 +53,9 @@ public class DiagnosisControllerTests
 
         const string url = "/api/Diagnosis/patients/patient";
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(url)).StatusCode);
-        client.DefaultRequestHeaders.Add("X-Test-Role", "Patient");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync(url, new DiagnosisInsertRequest())).StatusCode);
+        client.DefaultRequestHeaders.Add("X-Test-Role", "Doctor");
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/Diagnosis/patients/other")).StatusCode);
         var created = await client.PostAsJsonAsync(url, new DiagnosisInsertRequest { DiagnosisName = "Test diagnosis" });
         Assert.Equal(HttpStatusCode.OK, created.StatusCode);
         var diagnoses = await client.GetFromJsonAsync<List<Application.DTOs.Models.DiagnosisModel>>(url);
@@ -61,6 +63,12 @@ public class DiagnosisControllerTests
         Assert.Equal("Test diagnosis", diagnosis.DiagnosisName);
 
         var statusUrl = $"{url}/{diagnosis.Id}/status";
+        client.DefaultRequestHeaders.Remove("X-Test-Role");
+        client.DefaultRequestHeaders.Add("X-Test-Role", "Patient");
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/Diagnosis/patients/other")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(url, new DiagnosisInsertRequest { DiagnosisName = "Not allowed" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/Diagnosis/patients/other", new DiagnosisInsertRequest { DiagnosisName = "Not allowed" })).StatusCode);
         var forbidden = await client.PatchAsJsonAsync(statusUrl, new DiagnosisStatusRequest { IsActive = false });
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
         client.DefaultRequestHeaders.Remove("X-Test-Role");
@@ -69,6 +77,10 @@ public class DiagnosisControllerTests
         Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
         diagnoses = await client.GetFromJsonAsync<List<Application.DTOs.Models.DiagnosisModel>>(url);
         Assert.False(Assert.Single(diagnoses!).IsActive);
+        client.DefaultRequestHeaders.Remove("X-Test-Role");
+        client.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(url, new DiagnosisInsertRequest())).StatusCode);
     }
 
     private sealed class TestAuthenticationHandler(
@@ -82,7 +94,7 @@ public class DiagnosisControllerTests
                 return Task.FromResult(AuthenticateResult.NoResult());
 
             var identity = new ClaimsIdentity(
-                new[] { new Claim(ClaimTypes.NameIdentifier, "user"), new Claim(ClaimTypes.Role, role.ToString()) },
+                new[] { new Claim(ClaimTypes.NameIdentifier, "patient"), new Claim(ClaimTypes.Role, role.ToString()) },
                 Scheme.Name);
             return Task.FromResult(AuthenticateResult.Success(
                 new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
