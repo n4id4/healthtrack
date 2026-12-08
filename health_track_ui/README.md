@@ -21,6 +21,10 @@ Flutter aplikacija za HealthTrack sistem sa podrškom za desktop (Windows) i mob
 ### Doctor (Doktor)
 - Pristup: Desktop i mobilna aplikacija
 - Funkcionalnosti: Pregled termina, upravljanje pacijentima, dijagnoze, terapije
+- Izvještaji uključuju statistiku vlastitih termina, uključujući otkazane:
+  period ili pojedinačni datum, dan u sedmici, statusi i dani na grafikonima te
+  tabela. Prikazuje se doktorov odjel; podaci drugih doktora nisu uključeni.
+  Statistika se zasebno izvozi u PDF ili DOCX.
 - Pri unosu terapije doktor može odabrati postojeći lijek ili unijeti novi.
   Podaci lijeka koji je povezan s terapijom ne mogu se mijenjati ili obrisati;
   nuspojave postojećeg lijeka ne mijenjaju se kroz obrazac terapije.

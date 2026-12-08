@@ -1,0 +1,6 @@
+@baseUrl = http://localhost:5183
+@doctorToken = REPLACE_WITH_DOCTOR_TOKEN
+
+### Doctor's appointments, inclusive start and exclusive end (UTC)
+GET {{baseUrl}}/api/appointment-analytics?from=2026-01-01T00%3A00%3A00Z&to=2027-01-01T00%3A00%3A00Z
+Authorization: Bearer {{doctorToken}}

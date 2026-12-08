@@ -186,6 +186,7 @@ builder.Services.AddTransient<IDiagnosisService, DiagnosisService>();
 builder.Services.AddTransient<ITherapyService, TherapyService>();
 builder.Services.AddTransient<IJournalService, JournalService>();
 builder.Services.AddTransient<IAppointmentService, AppointmentService>();
+builder.Services.AddScoped<IAppointmentAnalyticsService, AppointmentAnalyticsService>();
 builder.Services.AddTransient<INotificationService, NotificationService>();
 builder.Services.AddTransient<IPatientParameterService, PatientParameterService>();
 builder.Services.AddScoped<HeartRiskPatientDataService>();

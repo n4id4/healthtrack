@@ -10,6 +10,7 @@ import '../../services/patient_service.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/report_exporter.dart';
 import '../../widgets/doctor_navbar.dart';
+import 'appointment_analytics_screen.dart';
 
 class _ReportParameter {
   final String key;
@@ -70,6 +71,7 @@ class _DoctorReportsScreenState extends State<DoctorReportsScreen> {
   Map<String, String> _parameterErrors = const {};
   bool _loadingPatients = true;
   bool _loadingReadings = false;
+  bool _showAppointmentAnalytics = false;
   String? _pageError;
 
   @override
@@ -264,84 +266,117 @@ class _DoctorReportsScreenState extends State<DoctorReportsScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF3F6FA),
       appBar: const DoctorNavBar(currentPage: 'reports'),
-      body: _loadingPatients
-          ? const Center(child: CircularProgressIndicator())
-          : _pageError != null
-          ? _PageError(message: _pageError!, onRetry: _loadPatients)
-          : _patients.isEmpty
-          ? const Center(child: Text('Nema dostupnih pacijenata.'))
-          : LayoutBuilder(
-              builder: (context, constraints) {
-                final available = constraints.maxWidth - 56;
-                final columns = available >= 1500
-                    ? 4
-                    : available >= 950
-                    ? 3
-                    : available >= 600
-                    ? 2
-                    : 1;
-                final cardWidth = (available - 20 * (columns - 1)) / columns;
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(28, 16, 28, 0),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('Zdravstveni parametri'),
+                  selected: !_showAppointmentAnalytics,
+                  onSelected: (_) =>
+                      setState(() => _showAppointmentAnalytics = false),
+                ),
+                ChoiceChip(
+                  label: const Text('Statistika termina'),
+                  selected: _showAppointmentAnalytics,
+                  onSelected: (_) =>
+                      setState(() => _showAppointmentAnalytics = true),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _showAppointmentAnalytics
+                ? const AppointmentAnalyticsScreen()
+                : _loadingPatients
+                ? const Center(child: CircularProgressIndicator())
+                : _pageError != null
+                ? _PageError(message: _pageError!, onRetry: _loadPatients)
+                : _patients.isEmpty
+                ? const Center(child: Text('Nema dostupnih pacijenata.'))
+                : LayoutBuilder(
+                    builder: (context, constraints) {
+                      final available = constraints.maxWidth - 56;
+                      final columns = available >= 1500
+                          ? 4
+                          : available >= 950
+                          ? 3
+                          : available >= 600
+                          ? 2
+                          : 1;
+                      final cardWidth =
+                          (available - 20 * (columns - 1)) / columns;
 
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(28, 24, 28, 36),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Text(
-                        'Izvještaji i analitika',
-                        style: TextStyle(
-                          fontSize: 30,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF17212F),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        selectedPatient == null
-                            ? 'Pregled zdravstvenih mjerenja pacijenata.'
-                            : 'Pregled mjerenja za ${selectedPatient.fullName}.',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      _buildFilters(context),
-                      const SizedBox(height: 22),
-                      if (_selectedParameters.isEmpty)
-                        const _EmptySelection()
-                      else if (_loadingReadings)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 70),
-                          child: Center(child: CircularProgressIndicator()),
-                        )
-                      else
-                        Wrap(
-                          spacing: 20,
-                          runSpacing: 20,
-                          children: _reportParameters
-                              .where(
-                                (parameter) =>
-                                    _selectedParameters.contains(parameter.key),
-                              )
-                              .map(
-                                (parameter) => SizedBox(
-                                  width: cardWidth,
-                                  child: _ParameterChartCard(
-                                    parameter: parameter,
-                                    readings:
-                                        _readings[parameter.key] ?? const [],
-                                    error: _parameterErrors[parameter.key],
-                                  ),
+                      return SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(28, 24, 28, 36),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Text(
+                              'Izvještaji i analitika',
+                              style: TextStyle(
+                                fontSize: 30,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF17212F),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              selectedPatient == null
+                                  ? 'Pregled zdravstvenih mjerenja pacijenata.'
+                                  : 'Pregled mjerenja za ${selectedPatient.fullName}.',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            _buildFilters(context),
+                            const SizedBox(height: 22),
+                            if (_selectedParameters.isEmpty)
+                              const _EmptySelection()
+                            else if (_loadingReadings)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 70),
+                                child: Center(
+                                  child: CircularProgressIndicator(),
                                 ),
                               )
-                              .toList(),
+                            else
+                              Wrap(
+                                spacing: 20,
+                                runSpacing: 20,
+                                children: _reportParameters
+                                    .where(
+                                      (parameter) => _selectedParameters
+                                          .contains(parameter.key),
+                                    )
+                                    .map(
+                                      (parameter) => SizedBox(
+                                        width: cardWidth,
+                                        child: _ParameterChartCard(
+                                          parameter: parameter,
+                                          readings:
+                                              _readings[parameter.key] ??
+                                              const [],
+                                          error:
+                                              _parameterErrors[parameter.key],
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                          ],
                         ),
-                    ],
+                      );
+                    },
                   ),
-                );
-              },
-            ),
+          ),
+        ],
+      ),
     );
   }
 
