@@ -168,7 +168,7 @@ Prije testiranja, osiguraj da backend API radi:
 
 ### Greška "Greška pri povezivanju sa serverom"
 - Provjeri da li je backend pokrenut
-- Provjeri URL u `api_constants.dart`
+- Provjeri `API_BASE_URL` koji je proslijeđen pri pokretanju aplikacije
 - Za Android emulator koristi `10.0.2.2` umjesto `localhost`
 
 ### Token validation greška
@@ -182,14 +182,23 @@ flutter pub get
 flutter run
 ```
 
-## Sljedeći koraci
+## Kratka demonstracija
 
-Nakon testiranja login/register funkcionalnosti, možeš dodati:
-- CRUD operacije za pacijente
-- Appointment sistem
-- Health journal funkcionalnosti
-- Notifications
-- Real-time ažuriranja
+1. Pokreni servise prema [uputama za Docker Compose](../MICROSERVICES.md) i
+   aplikaciju pomoću naredbi iznad. Koristi demo račune i izmišljene podatke.
+2. Kao administrator prikaži korisnike i šifarnik lijekova.
+3. Kao doktor otvori pacijenta, njegove terapije i mjerenja, pregled termina
+   te izvještaje. Za statistiku termina isprobaj filter i PDF/DOCX izvoz.
+4. Kao pacijent na mobilnoj aplikaciji prikaži termine, terapije, parametre,
+   dnevnik i obavijesti. Postavka obavijesti utiče samo na nove obavijesti u
+   aplikaciji; e-mail je zaseban.
+5. Za slanje e-maila potreban je ispravno konfigurisan pružalac usluge; sama
+   obavijest o slanju u red čekanja ne potvrđuje da je e-mail isporučen.
+
+Koristi probne podatke i izbjegavaj brisanje ili mijenjanje stvarnih zapisa.
+Testovi se pokreću iz korijena projekta sa
+`dotnet test HealthTrack.Tests/HealthTrack.Tests.csproj`, odnosno iz ovog
+direktorija sa `flutter test`.
 
 ## Resursi
 

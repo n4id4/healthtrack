@@ -51,6 +51,7 @@ public class HeartRiskRecommendationTests
     public async Task Moderate_CreatesRecommendationAndWarningNotification()
     {
         using var db = CreateDb();
+        AddPatient(db, emailEnabled: false);
         var outcome = await CreateService(db).CreateAsync("p1", 0.15f);
 
         Assert.True(outcome.Created);
@@ -64,6 +65,7 @@ public class HeartRiskRecommendationTests
     public async Task High_CreatesAlertNotification()
     {
         using var db = CreateDb();
+        AddPatient(db, emailEnabled: false);
         await CreateService(db).CreateAsync("p1", 0.30f);
 
         Assert.Equal("Alert", Assert.Single(db.Notifications).Type);
@@ -73,6 +75,7 @@ public class HeartRiskRecommendationTests
     public async Task SecondCallInsideWindow_DoesNotDuplicate()
     {
         using var db = CreateDb();
+        AddPatient(db, emailEnabled: false);
         var service = CreateService(db);
 
         await service.CreateAsync("p1", 0.15f);
