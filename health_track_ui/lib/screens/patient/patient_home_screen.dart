@@ -5,7 +5,9 @@ import '../../l10n/app_localizations.dart';
 import '../../models/appointment_model.dart';
 import '../../models/diagnosis_model.dart';
 import '../../models/patient_parameter_reading_model.dart';
-import '../../services/patient_service.dart';
+import '../../services/appointment_service.dart';
+import '../../services/diagnosis_service.dart';
+import '../../services/patient_parameter_service.dart';
 import '../../utils/app_routes.dart';
 import 'parameter_detail_screen.dart';
 import 'heart_risk_screen.dart';
@@ -24,7 +26,9 @@ class PatientHomeScreen extends StatefulWidget {
 }
 
 class _PatientHomeScreenState extends State<PatientHomeScreen> {
-  final PatientService _patientService = PatientService();
+  final PatientParameterService _parameterService = PatientParameterService();
+  final AppointmentService _appointmentService = AppointmentService();
+  final DiagnosisService _diagnosisService = DiagnosisService();
 
   int _currentTabIndex = 1;
   String? _recordsView;
@@ -59,7 +63,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     });
 
     try {
-      final diagnoses = await _patientService.getDiagnoses(userId);
+      final diagnoses = await _diagnosisService.getDiagnoses(userId);
       if (!mounted) return;
       setState(() {
         _diagnoses = diagnoses;
@@ -82,7 +86,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     if (userId == null || userId.isEmpty) return;
 
     try {
-      final appointments = await _patientService.getAppointments(userId);
+      final appointments = await _appointmentService.getAppointments(userId);
       if (!mounted) return;
       setState(() => _appointments = appointments);
     } catch (_) {
@@ -97,7 +101,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     });
 
     try {
-      final readings = await _patientService.getLatestParameterReadings();
+      final readings = await _parameterService.getLatestParameterReadings();
       if (!mounted) {
         return;
       }

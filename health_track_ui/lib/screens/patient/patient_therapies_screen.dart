@@ -4,7 +4,7 @@ import 'medication_details_screen.dart';
 import '../../enums/disease_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/therapy_model.dart';
-import '../../services/patient_service.dart';
+import '../../services/therapy_service.dart';
 
 class PatientTherapiesScreen extends StatefulWidget {
   const PatientTherapiesScreen({super.key});
@@ -14,7 +14,7 @@ class PatientTherapiesScreen extends StatefulWidget {
 }
 
 class _PatientTherapiesScreenState extends State<PatientTherapiesScreen> {
-  final PatientService _patientService = PatientService();
+  final TherapyService _therapyService = TherapyService();
 
   bool _isLoading = true;
   String? _errorMessage;
@@ -34,7 +34,7 @@ class _PatientTherapiesScreenState extends State<PatientTherapiesScreen> {
     });
 
     try {
-      final therapies = await _patientService.getMyTherapies();
+      final therapies = await _therapyService.getMyTherapies();
       if (!mounted) {
         return;
       }
@@ -68,7 +68,7 @@ class _PatientTherapiesScreenState extends State<PatientTherapiesScreen> {
     });
 
     try {
-      await _patientService.markMyTherapyTaken(therapy.id, updatedValue);
+      await _therapyService.markMyTherapyTaken(therapy.id, updatedValue);
     } catch (e) {
       if (!mounted) {
         return;
@@ -93,7 +93,7 @@ class _PatientTherapiesScreenState extends State<PatientTherapiesScreen> {
   Future<void> _saveReminder(TherapyModel therapy, _ReminderData r) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await _patientService.updateMyTherapyReminder(
+      await _therapyService.updateMyTherapyReminder(
         therapy.id,
         enabled: r.enabled,
         title: r.title,

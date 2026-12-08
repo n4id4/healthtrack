@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../models/notification_model.dart';
-import '../../services/patient_service.dart';
+import '../../services/notification_service.dart';
 import '../../utils/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/doctor_navbar.dart';
@@ -28,7 +28,7 @@ class DoctorNotificationsScreen extends StatefulWidget {
 }
 
 class _DoctorNotificationsScreenState extends State<DoctorNotificationsScreen> {
-  final PatientService _patientService = PatientService();
+  final NotificationService _notificationService = NotificationService();
   List<_DoctorNotificationItem> _notifications = const [];
   bool _isLoading = true;
   String? _errorMessage;
@@ -54,7 +54,7 @@ class _DoctorNotificationsScreenState extends State<DoctorNotificationsScreen> {
     try {
       final loader =
           widget.notificationsLoader ??
-          () => _patientService.getDoctorNotifications(take: 10);
+          () => _notificationService.getDoctorNotifications(take: 10);
       final notifications = await loader();
       if (!mounted) return;
       setState(() {
@@ -90,7 +90,7 @@ class _DoctorNotificationsScreenState extends State<DoctorNotificationsScreen> {
     try {
       final notificationsLoader =
           widget.notificationsLoader ??
-          () => _patientService.getDoctorNotifications(take: 10);
+          () => _notificationService.getDoctorNotifications(take: 10);
       final notifications = await notificationsLoader();
 
       final mapped = notifications
@@ -277,7 +277,7 @@ class _DoctorNotificationsScreenState extends State<DoctorNotificationsScreen> {
       onTap: () async {
         if (item.id != null) {
           try {
-            await _patientService.markDoctorNotificationAsRead(item.id!);
+            await _notificationService.markDoctorNotificationAsRead(item.id!);
           } catch (e) {
             // ignore local marking errors so UI still responds
           }

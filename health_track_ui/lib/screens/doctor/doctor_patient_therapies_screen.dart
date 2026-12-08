@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../enums/disease_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/therapy_model.dart';
-import '../../services/patient_service.dart';
+import '../../services/therapy_service.dart';
 import '../../widgets/doctor_bottom_navbar.dart';
 
 class DoctorPatientTherapiesScreen extends StatefulWidget {
@@ -23,7 +23,7 @@ class DoctorPatientTherapiesScreen extends StatefulWidget {
 
 class _DoctorPatientTherapiesScreenState
     extends State<DoctorPatientTherapiesScreen> {
-  final PatientService _patientService = PatientService();
+  final TherapyService _therapyService = TherapyService();
 
   bool _isLoading = true;
   String? _errorMessage;
@@ -42,7 +42,7 @@ class _DoctorPatientTherapiesScreenState
     });
 
     try {
-      final therapies = await _patientService.getTherapies(widget.patientId);
+      final therapies = await _therapyService.getTherapies(widget.patientId);
       if (!mounted) {
         return;
       }
@@ -107,7 +107,7 @@ class _DoctorPatientTherapiesScreenState
     }
 
     try {
-      await _patientService.deleteTherapy(widget.patientId, therapy.id);
+      await _therapyService.deleteTherapy(widget.patientId, therapy.id);
       await _loadTherapies();
 
       if (!mounted) {
@@ -378,7 +378,7 @@ class _DoctorPatientTherapiesScreenState
 
                           try {
                             if (existing == null) {
-                              await _patientService.addTherapy(
+                              await _therapyService.addTherapy(
                                 widget.patientId,
                                 trimmedName,
                                 diseaseType: diseaseType,
@@ -395,7 +395,7 @@ class _DoctorPatientTherapiesScreenState
                                 reminderEmailEnabled: reminderEmailEnabled,
                               );
                             } else {
-                              await _patientService.updateTherapy(
+                              await _therapyService.updateTherapy(
                                 widget.patientId,
                                 existing.id,
                                 therapyName: trimmedName,

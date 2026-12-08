@@ -5,6 +5,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../models/patient_model.dart';
 import '../../models/patient_parameter_reading_model.dart';
+import '../../services/patient_parameter_service.dart';
 import '../../services/patient_service.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/report_exporter.dart';
@@ -58,6 +59,7 @@ class DoctorReportsScreen extends StatefulWidget {
 
 class _DoctorReportsScreenState extends State<DoctorReportsScreen> {
   final PatientService _service = PatientService();
+  final PatientParameterService _parameterService = PatientParameterService();
   List<PatientModel> _patients = const [];
   String? _selectedPatientId;
   String _period = 'month';
@@ -120,11 +122,12 @@ class _DoctorReportsScreenState extends State<DoctorReportsScreen> {
     await Future.wait(
       parameters.map((parameter) async {
         try {
-          readings[parameter.key] = await _service.getPatientParameterReadings(
-            patientId,
-            parameter.key,
-            period: _period,
-          );
+          readings[parameter.key] = await _parameterService
+              .getPatientParameterReadings(
+                patientId,
+                parameter.key,
+                period: _period,
+              );
         } catch (e) {
           errors[parameter.key] = e.toString().replaceAll('Exception: ', '');
         }

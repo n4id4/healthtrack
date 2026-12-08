@@ -7,7 +7,10 @@ import '../../models/patient_model.dart';
 import '../../models/patient_insert_request.dart';
 import '../../models/therapy_model.dart';
 import '../../enums/disease_type.dart';
+import '../../services/appointment_service.dart';
+import '../../services/diagnosis_service.dart';
 import '../../services/patient_service.dart';
+import '../../services/therapy_service.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/breadcrumb_helpers.dart';
 import '../../widgets/breadcrumb.dart';
@@ -30,6 +33,9 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
     with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _patientService = PatientService();
+  final _appointmentService = AppointmentService();
+  final _diagnosisService = DiagnosisService();
+  final _therapyService = TherapyService();
 
   // Controllers
   final _firstNameController = TextEditingController();
@@ -110,9 +116,9 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
     try {
       final results = await Future.wait([
         _patientService.getPatientById(widget.patientId),
-        _patientService.getDiagnoses(widget.patientId),
-        _patientService.getTherapies(widget.patientId),
-        _patientService.getAppointments(widget.patientId),
+        _diagnosisService.getDiagnoses(widget.patientId),
+        _therapyService.getTherapies(widget.patientId),
+        _appointmentService.getAppointments(widget.patientId),
       ]);
 
       final patient = results[0] as PatientModel;
@@ -273,7 +279,7 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
       });
 
       try {
-        final slots = await _patientService.getAvailableAppointmentSlots(
+        final slots = await _appointmentService.getAvailableAppointmentSlots(
           widget.patientId,
           selectedDate,
         );
@@ -507,7 +513,7 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
                           });
 
                           try {
-                            await _patientService.addAppointment(
+                            await _appointmentService.addAppointment(
                               widget.patientId,
                               appointmentDate: slot,
                               appointmentType: appointmentType,
@@ -519,7 +525,7 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
                                   : notesController.text.trim(),
                             );
 
-                            final updatedAppointments = await _patientService
+                            final updatedAppointments = await _appointmentService
                                 .getAppointments(widget.patientId);
 
                             if (!mounted) return;
@@ -581,8 +587,8 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
     }
 
     try {
-      await _patientService.addDiagnosis(widget.patientId, diagnosis);
-      final updatedDiagnoses = await _patientService.getDiagnoses(
+      await _diagnosisService.addDiagnosis(widget.patientId, diagnosis);
+      final updatedDiagnoses = await _diagnosisService.getDiagnoses(
         widget.patientId,
       );
 
@@ -617,7 +623,7 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
     );
     if (result != true || !mounted) return;
     _therapyController.clear();
-    final updated = await _patientService.getTherapies(widget.patientId);
+    final updated = await _therapyService.getTherapies(widget.patientId);
     if (mounted) setState(() => _therapies = updated);
   }
 
@@ -1243,14 +1249,14 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
   Future<void> _addTherapyTab() async {
     final result = await _openTherapyTabDialog();
     if (result != true || !mounted) return;
-    final updated = await _patientService.getTherapies(widget.patientId);
+    final updated = await _therapyService.getTherapies(widget.patientId);
     if (mounted) setState(() => _therapies = updated);
   }
 
   Future<void> _editTherapyTab(TherapyModel therapy) async {
     final result = await _openTherapyTabDialog(existing: therapy);
     if (result != true || !mounted) return;
-    final updated = await _patientService.getTherapies(widget.patientId);
+    final updated = await _therapyService.getTherapies(widget.patientId);
     if (mounted) setState(() => _therapies = updated);
   }
 
@@ -1277,8 +1283,8 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
     );
     if (confirm != true || !mounted) return;
     try {
-      await _patientService.deleteTherapy(widget.patientId, therapy.id);
-      final updated = await _patientService.getTherapies(widget.patientId);
+      await _therapyService.deleteTherapy(widget.patientId, therapy.id);
+      final updated = await _therapyService.getTherapies(widget.patientId);
       if (mounted) setState(() => _therapies = updated);
     } catch (e) {
       if (mounted) {
@@ -1525,7 +1531,7 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
                           });
                           try {
                             if (existing == null) {
-                              await _patientService.addTherapy(
+                              await _therapyService.addTherapy(
                                 widget.patientId,
                                 therapyName,
                                 diseaseType: diseaseType,
@@ -1554,7 +1560,7 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
                                 reminderEmailEnabled: reminderEmailEnabled,
                               );
                             } else {
-                              await _patientService.updateTherapy(
+                              await _therapyService.updateTherapy(
                                 widget.patientId,
                                 existing.id,
                                 therapyName: therapyName,
@@ -1714,7 +1720,7 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
                             error = null;
                           });
                           try {
-                            await _patientService.addDiagnosis(
+                            await _diagnosisService.addDiagnosis(
                               widget.patientId,
                               text,
                               description:
@@ -1760,7 +1766,7 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
     });
 
     if (result == true) {
-      final updated = await _patientService.getDiagnoses(widget.patientId);
+      final updated = await _diagnosisService.getDiagnoses(widget.patientId);
       if (!mounted) return;
       setState(() => _diagnoses = updated);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1795,12 +1801,12 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen>
 
   Future<void> _toggleDiagnosisActive(DiagnosisModel diagnosis) async {
     try {
-      await _patientService.setDiagnosisActive(
+      await _diagnosisService.setDiagnosisActive(
         widget.patientId,
         diagnosis.id,
         !diagnosis.isActive,
       );
-      final updated = await _patientService.getDiagnoses(widget.patientId);
+      final updated = await _diagnosisService.getDiagnoses(widget.patientId);
       if (!mounted) return;
       setState(() => _diagnoses = updated);
     } catch (e) {

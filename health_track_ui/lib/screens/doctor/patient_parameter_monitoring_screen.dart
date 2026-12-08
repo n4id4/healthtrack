@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/patient_model.dart';
 import '../../models/patient_parameter_reading_model.dart';
+import '../../services/patient_parameter_service.dart';
 import '../../services/patient_service.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/breadcrumb_helpers.dart';
@@ -27,6 +28,7 @@ class PatientParameterMonitoringScreen extends StatefulWidget {
 class _PatientParameterMonitoringScreenState
     extends State<PatientParameterMonitoringScreen> {
   final PatientService _service = PatientService();
+  final PatientParameterService _parameterService = PatientParameterService();
   List<PatientModel> _patients = const [];
   List<PatientParameterReadingModel> _readings = const [];
   String? _selectedPatientId;
@@ -80,7 +82,7 @@ class _PatientParameterMonitoringScreenState
       _error = null;
     });
     try {
-      final readings = await _service.getPatientParameterReadings(
+      final readings = await _parameterService.getPatientParameterReadings(
         patientId,
         _selectedParameter,
         period: _period,

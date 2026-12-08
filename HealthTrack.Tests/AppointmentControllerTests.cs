@@ -34,6 +34,7 @@ public class AppointmentControllerTests
             options.UseInMemoryDatabase(databaseName));
         builder.Services.AddIdentityCore<User>().AddEntityFrameworkStores<ApplicationDbContext>();
         builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+        builder.Services.AddScoped<INotificationService, NotificationService>();
         builder.Services.AddControllers().AddApplicationPart(typeof(AppointmentController).Assembly);
         builder.Services.AddAuthentication("Test")
             .AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>("Test", _ => { });
@@ -91,6 +92,17 @@ public class AppointmentControllerTests
 
         client.DefaultRequestHeaders.Remove("X-Test-Role");
         client.DefaultRequestHeaders.Add("X-Test-Role", "Patient");
+        var notifications = await client.GetFromJsonAsync<List<NotificationModel>>("/api/Notification/patient");
+        var cancellation = Assert.Single(notifications!, n => n.Title == "Doktor je otkazao termin");
+        Assert.Equal("patient", cancellation.UserId);
+        Assert.Contains("Doctor", cancellation.Message);
+        Assert.Contains($"{day.AddHours(8):dd.MM.yyyy. HH:mm} UTC", cancellation.Message);
+        Assert.False(cancellation.IsRead);
+        Assert.False(cancellation.SendEmail);
+        Assert.Equal(HttpStatusCode.OK, (await client.PatchAsync($"/api/Notification/patient/{cancellation.Id}/read", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.DeleteAsync($"/api/Notification/patient/{cancellation.Id}")).StatusCode);
+        notifications = await client.GetFromJsonAsync<List<NotificationModel>>("/api/Notification/patient");
+        Assert.DoesNotContain(notifications!, n => n.Id == cancellation.Id);
         Assert.Single((await client.GetFromJsonAsync<List<DoctorLookupModel>>(doctorsUrl))!);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(doctorUrl)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"{patientUrl}/available-slots?date={date}")).StatusCode);

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/patient_parameter_reading_model.dart';
-import '../../services/patient_service.dart';
+import '../../services/patient_parameter_service.dart';
 import 'parameter_detail_screen.dart';
 
 class ParameterHistoryScreen extends StatefulWidget {
@@ -18,7 +18,7 @@ class ParameterHistoryScreen extends StatefulWidget {
 }
 
 class _ParameterHistoryScreenState extends State<ParameterHistoryScreen> {
-  final PatientService _patientService = PatientService();
+  final PatientParameterService _parameterService = PatientParameterService();
 
   bool _isLoading = true;
   String? _errorMessage;
@@ -37,7 +37,7 @@ class _ParameterHistoryScreenState extends State<ParameterHistoryScreen> {
     });
 
     try {
-      final history = await _patientService.getParameterReadings(
+      final history = await _parameterService.getParameterReadings(
         widget.config.parameterKey,
         period: 'all',
       );

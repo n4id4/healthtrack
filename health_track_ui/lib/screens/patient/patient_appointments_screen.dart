@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/appointment_model.dart';
 import '../../models/doctor_option_model.dart';
 import '../../providers/auth_provider.dart';
-import '../../services/patient_service.dart';
+import '../../services/appointment_service.dart';
 
 class PatientAppointmentsScreen extends StatefulWidget {
   const PatientAppointmentsScreen({super.key});
@@ -15,7 +15,7 @@ class PatientAppointmentsScreen extends StatefulWidget {
 }
 
 class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen> {
-  final PatientService _patientService = PatientService();
+  final AppointmentService _appointmentService = AppointmentService();
 
   bool _showFreeTerms = false;
   bool _isLoadingMyAppointments = true;
@@ -65,7 +65,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen> {
         throw Exception('Pacijent nije prijavljen.');
       }
 
-      final appointments = await _patientService.getAppointments(userId);
+      final appointments = await _appointmentService.getAppointments(userId);
       if (!mounted) {
         return;
       }
@@ -88,7 +88,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen> {
 
   Future<void> _loadDoctors() async {
     try {
-      final doctors = await _patientService.getDoctorsForAppointments();
+      final doctors = await _appointmentService.getDoctorsForAppointments();
       if (!mounted) {
         return;
       }
@@ -127,7 +127,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen> {
     });
 
     try {
-      final slots = await _patientService.getFreeSlotsForDoctor(
+      final slots = await _appointmentService.getFreeSlotsForDoctor(
         doctorId,
         _selectedDate,
       );
@@ -175,7 +175,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen> {
     if (confirmed != true || !mounted) return;
 
     try {
-      await _patientService.cancelMyAppointment(appointment.id);
+      await _appointmentService.cancelMyAppointment(appointment.id);
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
@@ -201,7 +201,7 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen> {
     });
 
     try {
-      await _patientService.bookAppointment(
+      await _appointmentService.bookAppointment(
         doctorId: doctorId,
         appointmentDate: slot,
         appointmentType: 'Kontrola',

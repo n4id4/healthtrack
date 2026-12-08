@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../models/appointment_model.dart';
 import '../../models/patient_model.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/appointment_service.dart';
 import '../../services/patient_service.dart';
 import '../../utils/app_theme.dart';
 import '../../widgets/doctor_bottom_navbar.dart';
@@ -38,6 +39,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
   bool _isMobileMode = false;
   bool _hasInitialized = false;
   final PatientService _patientService = PatientService();
+  final AppointmentService _appointmentService = AppointmentService();
   OverlayEntry? _detailsOverlay;
 
   static const List<String> _bosnianMonths = [
@@ -121,7 +123,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
           : _weekStart.add(
               const Duration(days: 5, hours: 23, minutes: 59, seconds: 59),
             );
-      final result = await _patientService.getDoctorAppointments(from, to);
+      final result = await _appointmentService.getDoctorAppointments(from, to);
       if (mounted) {
         setState(() => _appointments = result);
       }
@@ -602,7 +604,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
       _freeSlotsError = null;
     });
     try {
-      final slots = await _patientService.getMyFreeSlotsAsDoctor(
+      final slots = await _appointmentService.getMyFreeSlotsAsDoctor(
         _selectedFreeDate,
       );
       if (!mounted) return;
@@ -624,7 +626,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
     if (patientId == null || _isBookingFreeSlot) return;
     setState(() => _isBookingFreeSlot = true);
     try {
-      await _patientService.bookAppointment(
+      await _appointmentService.bookAppointment(
         patientId: patientId,
         appointmentDate: slot,
         appointmentType: 'Kontrola',
@@ -671,7 +673,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
 
     if (confirmed == true) {
       try {
-        await _patientService.cancelDoctorAppointment(id);
+        await _appointmentService.cancelDoctorAppointment(id);
         if (!mounted) {
           return;
         }
@@ -1390,7 +1392,7 @@ class _AppointmentInlineDetailsCardState
   Future<void> _sendReminder(VoidCallback close) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await PatientService().sendAppointmentReminder(
+      await AppointmentService().sendAppointmentReminder(
         widget.appointment.id,
         message: _messageController.text,
         sendEmail: _sendEmail,
@@ -1606,7 +1608,7 @@ class _AppointmentDetailsPopupState extends State<_AppointmentDetailsPopup> {
   Future<void> _sendReminder(VoidCallback close) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await PatientService().sendAppointmentReminder(
+      await AppointmentService().sendAppointmentReminder(
         widget.appointment.id,
         message: _messageController.text,
         sendEmail: _sendEmail,

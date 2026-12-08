@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../services/patient_service.dart';
+import '../services/notification_service.dart';
 
 /// Broj nepročitanih doktorovih notifikacija, dijeli se između ekrana i navigacije.
 final ValueNotifier<int> doctorUnreadNotificationCount = ValueNotifier<int>(0);
@@ -19,7 +19,7 @@ class DoctorNotificationBadge extends StatefulWidget {
 }
 
 class _DoctorNotificationBadgeState extends State<DoctorNotificationBadge> {
-  final PatientService _patientService = PatientService();
+  final NotificationService _notificationService = NotificationService();
   Timer? _timer;
 
   @override
@@ -37,7 +37,7 @@ class _DoctorNotificationBadgeState extends State<DoctorNotificationBadge> {
 
   Future<void> _refresh() async {
     try {
-      final items = await _patientService.getDoctorNotifications(take: 50);
+      final items = await _notificationService.getDoctorNotifications(take: 50);
       doctorUnreadNotificationCount.value = items
           .where((n) => !n.isRead)
           .length;

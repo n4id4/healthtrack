@@ -87,6 +87,7 @@ namespace Application.Services.Patient
         public void CancelDoctorAppointment(string doctorId, int appointmentId)
         {
             var appointment = dbContext.Appointments
+                .Include(a => a.Doctor)
                 .FirstOrDefault(a => a.Id == appointmentId && a.DoctorId == doctorId);
 
             if (appointment == null)
@@ -97,6 +98,22 @@ namespace Application.Services.Patient
 
             appointment.Status = "Otkazan";
             appointment.UpdatedAt = DateTime.UtcNow;
+
+            var doctorName = appointment.Doctor != null
+                ? $"{appointment.Doctor.FirstName} {appointment.Doctor.LastName}".Trim()
+                : "Doktor";
+
+            dbContext.Notifications.Add(new Domain.Entities.Notification
+            {
+                UserId = appointment.PatientId,
+                Title = "Doktor je otkazao termin",
+                Message = $"{doctorName} • {appointment.AppointmentDate:dd.MM.yyyy. HH:mm} UTC",
+                Type = "Reminder",
+                SendEmail = false,
+                IsRead = false,
+                CreatedAt = DateTime.UtcNow,
+            });
+
             dbContext.SaveChanges();
         }
 

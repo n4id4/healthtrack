@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../models/notification_model.dart';
-import '../../services/patient_service.dart';
+import '../../services/notification_service.dart';
 
 /// Broj nepročitanih notifikacija za značku na navigaciji.
 final ValueNotifier<int> unreadNotificationCount = ValueNotifier<int>(0);
@@ -18,7 +18,7 @@ class PatientNotificationsScreen extends StatefulWidget {
 
 class _PatientNotificationsScreenState
     extends State<PatientNotificationsScreen> {
-  final PatientService _patientService = PatientService();
+  final NotificationService _notificationService = NotificationService();
   List<NotificationModel> _notifications = const [];
   bool _isLoading = true;
   String? _errorMessage;
@@ -42,7 +42,7 @@ class _PatientNotificationsScreenState
 
   Future<void> _refreshSilently() async {
     try {
-      final notifications = await _patientService.getPatientNotifications();
+      final notifications = await _notificationService.getPatientNotifications();
       if (!mounted) return;
       setState(() => _notifications = notifications);
     } catch (_) {
@@ -57,7 +57,7 @@ class _PatientNotificationsScreenState
     });
 
     try {
-      final notifications = await _patientService.getPatientNotifications();
+      final notifications = await _notificationService.getPatientNotifications();
       if (!mounted) return;
       setState(() {
         _notifications = notifications;
@@ -93,7 +93,7 @@ class _PatientNotificationsScreenState
     });
 
     try {
-      await _patientService.markPatientNotificationAsRead(notification.id);
+      await _notificationService.markPatientNotificationAsRead(notification.id);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -125,7 +125,7 @@ class _PatientNotificationsScreenState
     });
 
     try {
-      await _patientService.deletePatientNotification(notification.id);
+      await _notificationService.deletePatientNotification(notification.id);
     } catch (e) {
       if (!mounted) return;
       setState(() => _notifications = previousNotifications);

@@ -85,6 +85,63 @@ public class PatientFeatureServicesTests
         Assert.Single(new NotificationService(db).GetDoctorNotifications("doctor"));
     }
 
+    [Theory]
+    [InlineData("Otkazan")]
+    [InlineData("Cancelled")]
+    public void DoctorCancellation_DoesNotNotifyAgainForCancelledAppointments(string status)
+    {
+        using var provider = CreateProvider();
+        var db = provider.GetRequiredService<ApplicationDbContext>();
+        db.Patients.Add(new Patient { Id = "patient" });
+        db.Doctors.Add(new Doctor { Id = "doctor" });
+        db.Appointments.Add(new Appointment
+        {
+            PatientId = "patient", DoctorId = "doctor", Status = status,
+            AppointmentDate = DateTime.UtcNow.AddDays(1), AppointmentType = "Kontrola"
+        });
+        db.SaveChanges();
+        var appointment = Assert.Single(db.Appointments);
+        var service = new AppointmentService(db, provider.GetRequiredService<UserManager<User>>());
+
+        service.CancelDoctorAppointment("doctor", appointment.Id);
+
+        Assert.Equal(status, appointment.Status);
+        Assert.Empty(db.Notifications);
+    }
+
+    [Fact]
+    public void DoctorCancellation_NotifiesOnlyPatientOnceAndRejectsOtherDoctor()
+    {
+        using var provider = CreateProvider();
+        var db = provider.GetRequiredService<ApplicationDbContext>();
+        db.Patients.Add(new Patient { Id = "patient" });
+        db.Doctors.Add(new Doctor { Id = "doctor", FirstName = "Ana", LastName = "Test" });
+        var appointment = new Appointment
+        {
+            PatientId = "patient", DoctorId = "doctor", Status = "Zakazano",
+            AppointmentDate = DateTime.UtcNow.AddDays(1), AppointmentType = "Kontrola"
+        };
+        db.Appointments.Add(appointment);
+        db.SaveChanges();
+        var service = new AppointmentService(db, provider.GetRequiredService<UserManager<User>>());
+
+        Assert.Throws<Exception>(() => service.CancelDoctorAppointment("other-doctor", appointment.Id));
+        Assert.Equal("Zakazano", appointment.Status);
+        Assert.Empty(db.Notifications);
+        service.CancelDoctorAppointment("doctor", appointment.Id);
+        service.CancelDoctorAppointment("doctor", appointment.Id);
+
+        Assert.Equal("Otkazan", appointment.Status);
+        Assert.NotNull(appointment.UpdatedAt);
+        var notifications = new NotificationService(db);
+        var notification = Assert.Single(notifications.GetPatientNotifications("patient"));
+        Assert.Equal("Doktor je otkazao termin", notification.Title);
+        Assert.Contains("Ana Test", notification.Message);
+        Assert.False(notification.IsRead);
+        Assert.Empty(notifications.GetPatientNotifications("other-patient"));
+        Assert.Single(db.Notifications);
+    }
+
     [Fact]
     public async Task PatientParameterControllerAndHeartRisk_UseSeparatedServices()
     {

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/journal_entry_model.dart';
-import '../../services/patient_service.dart';
+import '../../services/journal_service.dart';
 import '../../widgets/doctor_bottom_navbar.dart';
 
 class _JournalCategory {
@@ -76,7 +76,7 @@ class HealthJournalScreen extends StatefulWidget {
 }
 
 class _HealthJournalScreenState extends State<HealthJournalScreen> {
-  final PatientService _patientService = PatientService();
+  final JournalService _journalService = JournalService();
 
   bool _isLoading = true;
   String? _errorMessage;
@@ -96,7 +96,7 @@ class _HealthJournalScreenState extends State<HealthJournalScreen> {
     });
 
     try {
-      final entries = await _patientService.getMyJournal(DateTime.now());
+      final entries = await _journalService.getMyJournal(DateTime.now());
       if (!mounted) return;
       setState(() {
         _entries = entries;
@@ -150,7 +150,7 @@ class _HealthJournalScreenState extends State<HealthJournalScreen> {
     if (trimmed.isEmpty) return;
 
     try {
-      await _patientService.addMyJournalEntry(category.key, trimmed);
+      await _journalService.addMyJournalEntry(category.key, trimmed);
       await _loadEntries();
     } catch (e) {
       _showError(e);
@@ -159,7 +159,7 @@ class _HealthJournalScreenState extends State<HealthJournalScreen> {
 
   Future<void> _deleteEntry(JournalEntryModel entry) async {
     try {
-      await _patientService.deleteMyJournalEntry(entry.id);
+      await _journalService.deleteMyJournalEntry(entry.id);
       if (!mounted) return;
       setState(
         () => _entries = _entries.where((e) => e.id != entry.id).toList(),

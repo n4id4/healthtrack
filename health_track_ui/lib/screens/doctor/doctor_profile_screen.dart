@@ -6,7 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/doctor_profile_model.dart';
 import '../../models/doctor_profile_update_request.dart';
 import '../../providers/auth_provider.dart';
-import '../../services/patient_service.dart';
+import '../../services/doctor_service.dart';
 import '../../utils/app_theme.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/doctor_navbar.dart';
@@ -20,7 +20,7 @@ class DoctorProfileScreen extends StatefulWidget {
 }
 
 class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
-  final PatientService _patientService = PatientService();
+  final DoctorService _doctorService = DoctorService();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _firstNameController = TextEditingController();
   final TextEditingController _lastNameController = TextEditingController();
@@ -60,7 +60,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
     });
 
     try {
-      final profile = await _patientService.getMyDoctorProfile();
+      final profile = await _doctorService.getMyDoctorProfile();
       if (!mounted) return;
       setState(() {
         _profile = profile;
@@ -114,7 +114,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
 
     setState(() => _isSaving = true);
     try {
-      final profile = await _patientService.updateMyDoctorProfile(
+      final profile = await _doctorService.updateMyDoctorProfile(
         DoctorProfileUpdateRequest(
           firstName: _firstNameController.text.trim(),
           lastName: _lastNameController.text.trim(),

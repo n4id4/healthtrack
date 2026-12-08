@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/heart_risk_assessment_model.dart';
-import '../../services/patient_service.dart';
+import '../../services/heart_risk_service.dart';
 
 class HeartRiskScreen extends StatefulWidget {
   const HeartRiskScreen({super.key});
@@ -11,7 +11,7 @@ class HeartRiskScreen extends StatefulWidget {
 }
 
 class _HeartRiskScreenState extends State<HeartRiskScreen> {
-  final _service = PatientService();
+  final _service = HeartRiskService();
   bool? _hasDisease;
   bool _loading = false;
   bool _emailEnabled = false;
