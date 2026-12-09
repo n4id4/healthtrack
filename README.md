@@ -33,8 +33,8 @@ Ova naredba čuva podatke.
 Na novoj Development bazi svi računi ispod koriste lozinku
 **`HealthTrackDemo2026!`**.
 
-| Uloga | E-mail | Aplikacija |
-|---|---|---|
+| Uloga | E-mail |
+|---|---|
 | Administrator | `admin@healthtrack.local`
 | Doktor | `doctor@healthtrack.local`
 | Doktor | `doctor2@healthtrack.local`
