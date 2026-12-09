@@ -8,9 +8,9 @@ class AdminService extends BaseApiService {
     if (search != null && search.trim().isNotEmpty) {
       query['search'] = search.trim();
     }
-    return getList<AdminUserModel>(
+    return getAllPages<AdminUserModel>(
       '/Admin/users',
-      queryParameters: query.isEmpty ? null : query,
+      queryParameters: query,
       fromJson: AdminUserModel.fromJson,
     );
   }

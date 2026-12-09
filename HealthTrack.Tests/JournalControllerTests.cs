@@ -66,38 +66,38 @@ public class JournalControllerTests
         var patientEntry = (await patientResponse.Content.ReadFromJsonAsync<JournalEntryModel>())!;
         Assert.Equal("Nutrition", patientEntry.Category);
         Assert.Equal("Patient entry", patientEntry.Content);
-        Assert.Equal(patientEntry.Id, Assert.Single((await client.GetFromJsonAsync<List<JournalEntryModel>>(dayUrl))!).Id);
-        Assert.Single((await client.GetFromJsonAsync<List<JournalEntryModel>>(url))!);
+        Assert.Equal(patientEntry.Id, Assert.Single((await client.GetFromJsonAsync<PagedResult<JournalEntryModel>>(dayUrl))!.ResultList).Id);
+        Assert.Single((await client.GetFromJsonAsync<PagedResult<JournalEntryModel>>(url))!.ResultList);
         var otherDayUrl = $"{url}?date={today.AddDays(-1):yyyy-MM-dd}";
-        Assert.Empty((await client.GetFromJsonAsync<List<JournalEntryModel>>(otherDayUrl))!);
+        Assert.Empty((await client.GetFromJsonAsync<PagedResult<JournalEntryModel>>(otherDayUrl))!.ResultList);
 
         SetIdentity(client, "Patient", "another-patient");
-        Assert.Empty((await client.GetFromJsonAsync<List<JournalEntryModel>>(dayUrl))!);
+        Assert.Empty((await client.GetFromJsonAsync<PagedResult<JournalEntryModel>>(dayUrl))!.ResultList);
         Assert.Equal(HttpStatusCode.InternalServerError, (await client.DeleteAsync($"{url}/{patientEntry.Id}")).StatusCode);
 
         SetIdentity(client, "Doctor", "doctor");
-        Assert.Empty((await client.GetFromJsonAsync<List<JournalEntryModel>>(dayUrl))!);
+        Assert.Empty((await client.GetFromJsonAsync<PagedResult<JournalEntryModel>>(dayUrl))!.ResultList);
         var doctorResponse = await client.PostAsJsonAsync(url, new JournalEntryInsertRequest
         {
             Category = "Gratitude", Content = "Doctor entry", EntryDate = today.AddHours(13)
         });
         Assert.Equal(HttpStatusCode.OK, doctorResponse.StatusCode);
         var doctorEntry = (await doctorResponse.Content.ReadFromJsonAsync<JournalEntryModel>())!;
-        Assert.Equal(doctorEntry.Id, Assert.Single((await client.GetFromJsonAsync<List<JournalEntryModel>>(dayUrl))!).Id);
+        Assert.Equal(doctorEntry.Id, Assert.Single((await client.GetFromJsonAsync<PagedResult<JournalEntryModel>>(dayUrl))!.ResultList).Id);
         Assert.Equal(HttpStatusCode.InternalServerError, (await client.DeleteAsync($"{url}/{patientEntry.Id}")).StatusCode);
 
         SetIdentity(client, "Patient", "patient");
         Assert.Equal(HttpStatusCode.InternalServerError, (await client.DeleteAsync($"{url}/{doctorEntry.Id}")).StatusCode);
-        Assert.Equal(patientEntry.Id, Assert.Single((await client.GetFromJsonAsync<List<JournalEntryModel>>(dayUrl))!).Id);
+        Assert.Equal(patientEntry.Id, Assert.Single((await client.GetFromJsonAsync<PagedResult<JournalEntryModel>>(dayUrl))!.ResultList).Id);
         var deleted = await client.DeleteAsync($"{url}/{patientEntry.Id}");
         Assert.Equal(HttpStatusCode.OK, deleted.StatusCode);
         Assert.True((await deleted.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("success").GetBoolean());
-        Assert.Empty((await client.GetFromJsonAsync<List<JournalEntryModel>>(dayUrl))!);
+        Assert.Empty((await client.GetFromJsonAsync<PagedResult<JournalEntryModel>>(dayUrl))!.ResultList);
 
         SetIdentity(client, "Doctor", "doctor");
-        Assert.Equal(doctorEntry.Id, Assert.Single((await client.GetFromJsonAsync<List<JournalEntryModel>>(dayUrl))!).Id);
+        Assert.Equal(doctorEntry.Id, Assert.Single((await client.GetFromJsonAsync<PagedResult<JournalEntryModel>>(dayUrl))!.ResultList).Id);
         Assert.Equal(HttpStatusCode.OK, (await client.DeleteAsync($"{url}/{doctorEntry.Id}")).StatusCode);
-        Assert.Empty((await client.GetFromJsonAsync<List<JournalEntryModel>>(dayUrl))!);
+        Assert.Empty((await client.GetFromJsonAsync<PagedResult<JournalEntryModel>>(dayUrl))!.ResultList);
     }
 
     private static void SetIdentity(HttpClient client, string role, string userId)

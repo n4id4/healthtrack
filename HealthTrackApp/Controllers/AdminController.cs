@@ -2,11 +2,13 @@ using Application.DTOs;
 using Application.DTOs.Auth;
 using Application.DTOs.Models;
 using Domain.Entities;
+using Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using System.ComponentModel.DataAnnotations;
 
 namespace API.Controllers
 {
@@ -20,22 +22,28 @@ namespace API.Controllers
         private readonly UserManager<User> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly ILogger<AdminController> _logger;
+        private readonly ApplicationDbContext _db;
 
         public AdminController(
             UserManager<User> userManager,
             RoleManager<IdentityRole> roleManager,
-            ILogger<AdminController> logger)
+            ILogger<AdminController> logger,
+            ApplicationDbContext db)
         {
             _userManager = userManager;
             _roleManager = roleManager;
             _logger = logger;
+            _db = db;
         }
 
         [HttpGet("users")]
-        public async Task<ActionResult<List<AdminUserModel>>> GetUsers(
+        public async Task<ActionResult<PagedResult<AdminUserModel>>> GetUsers(
             [FromQuery] string? role,
             [FromQuery] string? search,
-            [FromQuery] bool? isActive)
+            [FromQuery] bool? isActive,
+            [FromQuery, Range(0, int.MaxValue)] int page = 0,
+            [FromQuery, Range(1, 100)] int pageSize = 100,
+            CancellationToken cancellationToken = default)
         {
             var query = _userManager.Users.AsNoTracking();
 
@@ -51,24 +59,35 @@ namespace API.Controllers
                     (u.Email != null && u.Email.ToLower().Contains(term)));
             }
 
+            if (!string.IsNullOrWhiteSpace(role))
+            {
+                var normalizedRole = role.Trim().ToUpperInvariant();
+                query = query.Where(user =>
+                    _db.UserRoles.Any(userRole => userRole.UserId == user.Id &&
+                        _db.Roles.Any(r => r.Id == userRole.RoleId && r.NormalizedName == normalizedRole)));
+            }
+
+            var totalCount = await query.CountAsync(cancellationToken);
+            var offset = (long)page * pageSize;
+            if (offset >= totalCount)
+                return Ok(new PagedResult<AdminUserModel> { TotalCount = totalCount });
+
             var users = await query
                 .OrderBy(u => u.LastName)
                 .ThenBy(u => u.FirstName)
-                .ToListAsync();
+                .ThenBy(u => u.Id)
+                .Skip((int)offset)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
 
             var result = new List<AdminUserModel>();
             foreach (var user in users)
             {
                 var model = await ToModel(user);
-                if (!string.IsNullOrWhiteSpace(role) &&
-                    !model.Role.Equals(role, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
                 result.Add(model);
             }
 
-            return Ok(result);
+            return Ok(new PagedResult<AdminUserModel> { TotalCount = totalCount, ResultList = result });
         }
 
         [HttpGet("users/{id}")]

@@ -6,7 +6,7 @@ namespace Application.Services.Patient
     public interface IDiagnosisService
     {
         void AddDiagnosis(string patientId, DiagnosisInsertRequest request);
-        List<DiagnosisModel> GetDiagnoses(string patientId);
+        PagedResult<DiagnosisModel> GetDiagnoses(string patientId, int page = 0, int pageSize = 100);
         void SetDiagnosisActive(string patientId, int diagnosisId, bool isActive);
     }
 }

@@ -26,6 +26,56 @@ public class PatientFeatureServicesTests
     }
 
     [Fact]
+    public void PatientLists_PageAfterFilteringWithStableOrder()
+    {
+        using var provider = CreateProvider();
+        var db = provider.GetRequiredService<ApplicationDbContext>();
+        var users = provider.GetRequiredService<UserManager<User>>();
+        var day = DateTime.Today;
+        db.Patients.AddRange(new Patient { Id = "patient" }, new Patient { Id = "other" });
+        db.Doctors.Add(new Doctor { Id = "doctor" });
+        var medication = new Medication { Name = "Medicine" };
+        db.Medications.Add(medication);
+        for (var i = 0; i < 101; i++)
+        {
+            db.Diagnoses.Add(new Diagnosis { PatientId = "patient", DiagnosisName = "D", DiagnosedDate = day });
+            db.Therapies.Add(new Therapy { PatientId = "patient", Medication = medication, Dosage = "T", StartDate = day, IsActive = true });
+            db.Appointments.Add(new Appointment
+            {
+                PatientId = "patient", DoctorId = "doctor", AppointmentDate = day,
+                AppointmentType = "Kontrola", Status = "Zakazano"
+            });
+            db.HealthJournals.Add(new HealthJournal
+            {
+                PatientId = "patient", Category = "Nutrition", Content = "Entry", EntryDate = day
+            });
+        }
+        db.HealthJournals.Add(new HealthJournal
+        {
+            PatientId = "other", Category = "Nutrition", Content = "Other", EntryDate = day
+        });
+        db.SaveChanges();
+
+        var diagnoses = new DiagnosisService(db, users);
+        var therapies = new TherapyService(db, users);
+        var appointments = new AppointmentService(db, users);
+        var journal = new JournalService(db);
+        Assert.Equal(101, diagnoses.GetDiagnoses("patient").TotalCount);
+        Assert.Equal(100, diagnoses.GetDiagnoses("patient").ResultList.Count);
+        Assert.Single(diagnoses.GetDiagnoses("patient", 1).ResultList);
+        Assert.Equal(101, therapies.GetMyTherapies("patient").TotalCount);
+        Assert.Single(therapies.GetMyTherapies("patient", 1).ResultList);
+        Assert.Single(therapies.GetTherapies("patient", 1).ResultList);
+        Assert.Equal(101, appointments.GetAppointments("patient").TotalCount);
+        Assert.Single(appointments.GetAppointments("patient", 1).ResultList);
+        Assert.Single(appointments.GetDoctorAppointments("doctor", day, day.AddDays(1), 1).ResultList);
+        Assert.Equal(101, journal.GetJournalEntries("patient", day).TotalCount);
+        Assert.Single(journal.GetJournalEntries("patient", day, page: 1).ResultList);
+        Assert.Empty(journal.GetJournalEntries("patient", day, page: int.MaxValue).ResultList);
+        Assert.Empty(journal.GetJournalEntries("patient", day.AddDays(1)).ResultList);
+    }
+
+    [Fact]
     public void DiagnosisAndTherapy_PreservePatientData()
     {
         using var provider = CreateProvider();
@@ -36,9 +86,9 @@ public class PatientFeatureServicesTests
 
         var diagnoses = new DiagnosisService(db, users);
         diagnoses.AddDiagnosis("patient", new DiagnosisInsertRequest { DiagnosisName = "Diagnosis" });
-        var diagnosis = Assert.Single(diagnoses.GetDiagnoses("patient"));
+        var diagnosis = Assert.Single(diagnoses.GetDiagnoses("patient").ResultList);
         diagnoses.SetDiagnosisActive("patient", diagnosis.Id, false);
-        Assert.False(Assert.Single(diagnoses.GetDiagnoses("patient")).IsActive);
+        Assert.False(Assert.Single(diagnoses.GetDiagnoses("patient").ResultList).IsActive);
 
         var therapies = new TherapyService(db, users);
         therapies.AddTherapy("patient", new TherapyInsertRequest
@@ -48,12 +98,12 @@ public class PatientFeatureServicesTests
             SideEffects = "Nausea",
             ReminderTime = "08:00"
         });
-        var therapy = Assert.Single(therapies.GetMyTherapies("patient"));
+        var therapy = Assert.Single(therapies.GetMyTherapies("patient").ResultList);
         Assert.Equal("10 mg", therapy.Dosage);
         Assert.Equal("Nausea", therapy.SideEffects);
         Assert.True(therapy.ReminderEnabled);
         therapies.MarkTherapyTaken("patient", therapy.Id, new TherapyTakenRequest { IsTaken = true });
-        Assert.True(Assert.Single(therapies.GetMyTherapies("patient")).TakenToday);
+        Assert.True(Assert.Single(therapies.GetMyTherapies("patient").ResultList).TakenToday);
     }
 
     [Theory]
@@ -78,11 +128,11 @@ public class PatientFeatureServicesTests
                 AppointmentType = "Kontrola"
             });
 
-        var appointment = Assert.Single(service.GetAppointments("patient"));
-        Assert.Single(service.GetDoctorAppointments("doctor", DateTime.UtcNow, DateTime.UtcNow.AddDays(2)));
+        var appointment = Assert.Single(service.GetAppointments("patient").ResultList);
+        Assert.Single(service.GetDoctorAppointments("doctor", DateTime.UtcNow, DateTime.UtcNow.AddDays(2)).ResultList);
         service.CancelMyAppointment("patient", appointment.Id);
-        Assert.Equal("Otkazan", Assert.Single(service.GetAppointments("patient")).Status);
-        Assert.Single(new NotificationService(db).GetDoctorNotifications("doctor"));
+        Assert.Equal("Otkazan", Assert.Single(service.GetAppointments("patient").ResultList).Status);
+        Assert.Single(new NotificationService(db).GetDoctorNotifications("doctor").ResultList);
     }
 
     [Theory]
@@ -134,11 +184,11 @@ public class PatientFeatureServicesTests
         Assert.Equal("Otkazan", appointment.Status);
         Assert.NotNull(appointment.UpdatedAt);
         var notifications = new NotificationService(db);
-        var notification = Assert.Single(notifications.GetPatientNotifications("patient"));
+        var notification = Assert.Single(notifications.GetPatientNotifications("patient").ResultList);
         Assert.Equal("Doktor je otkazao termin", notification.Title);
         Assert.Contains("Ana Test", notification.Message);
         Assert.False(notification.IsRead);
-        Assert.Empty(notifications.GetPatientNotifications("other-patient"));
+        Assert.Empty(notifications.GetPatientNotifications("other-patient").ResultList);
         Assert.Single(db.Notifications);
     }
 
@@ -175,10 +225,10 @@ public class PatientFeatureServicesTests
         {
             Category = "Nutrition", Content = "Entry", EntryDate = today
         });
-        Assert.Single(journal.GetJournalEntries("patient", today));
-        Assert.Empty(journal.GetJournalEntries("doctor", today, isDoctor: true));
+        Assert.Single(journal.GetJournalEntries("patient", today).ResultList);
+        Assert.Empty(journal.GetJournalEntries("doctor", today, isDoctor: true).ResultList);
         journal.DeleteJournalEntry("patient", entry.Id);
-        Assert.Empty(journal.GetJournalEntries("patient", today));
+        Assert.Empty(journal.GetJournalEntries("patient", today).ResultList);
 
         Assert.NotNull(new DoctorProfileService(users).GetDoctorProfile("doctor"));
         var data = await new HeartRiskPatientDataService(users, parameters).GetAsync("patient");

@@ -58,8 +58,8 @@ public class DiagnosisControllerTests
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/Diagnosis/patients/other")).StatusCode);
         var created = await client.PostAsJsonAsync(url, new DiagnosisInsertRequest { DiagnosisName = "Test diagnosis" });
         Assert.Equal(HttpStatusCode.OK, created.StatusCode);
-        var diagnoses = await client.GetFromJsonAsync<List<Application.DTOs.Models.DiagnosisModel>>(url);
-        var diagnosis = Assert.Single(diagnoses!);
+        var diagnoses = await client.GetFromJsonAsync<PagedResult<Application.DTOs.Models.DiagnosisModel>>(url);
+        var diagnosis = Assert.Single(diagnoses!.ResultList);
         Assert.Equal("Test diagnosis", diagnosis.DiagnosisName);
 
         var statusUrl = $"{url}/{diagnosis.Id}/status";
@@ -75,8 +75,9 @@ public class DiagnosisControllerTests
         client.DefaultRequestHeaders.Add("X-Test-Role", "Doctor");
         var updated = await client.PatchAsJsonAsync(statusUrl, new DiagnosisStatusRequest { IsActive = false });
         Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
-        diagnoses = await client.GetFromJsonAsync<List<Application.DTOs.Models.DiagnosisModel>>(url);
-        Assert.False(Assert.Single(diagnoses!).IsActive);
+        diagnoses = await client.GetFromJsonAsync<PagedResult<Application.DTOs.Models.DiagnosisModel>>(url);
+        Assert.False(Assert.Single(diagnoses!.ResultList).IsActive);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"{url}?pageSize=101")).StatusCode);
         client.DefaultRequestHeaders.Remove("X-Test-Role");
         client.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(url)).StatusCode);

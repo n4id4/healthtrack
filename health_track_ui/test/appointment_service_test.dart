@@ -11,9 +11,10 @@ class RecordingAppointmentService extends AppointmentService {
   dynamic rawResponse;
 
   @override
-  Future<List<T>> getList<T>(
+  Future<List<T>> getAllPages<T>(
     String endpoint, {
-    Map<String, String>? queryParameters,
+    Map<String, String> queryParameters = const {},
+    int pageSize = 100,
     required T Function(Map<String, dynamic>) fromJson,
   }) async {
     this.endpoint = endpoint;

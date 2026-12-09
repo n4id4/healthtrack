@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using API.Controllers;
+using Application.DTOs;
 using Application.DTOs.Models;
 using Application.Services.Patient;
 using Domain.Entities;
@@ -68,61 +69,61 @@ public class NotificationControllerTests
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(patientUrl)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PatchAsync($"{patientUrl}/1/read", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.DeleteAsync($"{patientUrl}/1")).StatusCode);
-        var doctorNotifications = await client.GetFromJsonAsync<List<NotificationModel>>($"{doctorUrl}?take=1");
-        var doctorNotification = Assert.Single(doctorNotifications!);
+        var doctorNotifications = await client.GetFromJsonAsync<PagedResult<NotificationModel>>($"{doctorUrl}?pageSize=1");
+        var doctorNotification = Assert.Single(doctorNotifications!.ResultList);
         Assert.Equal("doctor", doctorNotification.UserId);
         Assert.Contains("Patient", doctorNotification.Message);
         Assert.False(doctorNotification.IsRead);
-        Assert.Single((await client.GetFromJsonAsync<List<NotificationModel>>(doctorUrl))!);
+        Assert.Single((await client.GetFromJsonAsync<PagedResult<NotificationModel>>(doctorUrl))!.ResultList);
 
         SetIdentity(client, "Patient", "patient");
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(doctorUrl)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PatchAsync($"{doctorUrl}/{doctorNotification.Id}/read", null)).StatusCode);
-        var patientNotifications = await client.GetFromJsonAsync<List<NotificationModel>>($"{patientUrl}?take=1");
-        var patientNotification = Assert.Single(patientNotifications!);
+        var patientNotifications = await client.GetFromJsonAsync<PagedResult<NotificationModel>>($"{patientUrl}?pageSize=1");
+        var patientNotification = Assert.Single(patientNotifications!.ResultList);
         Assert.Equal("patient", patientNotification.UserId);
         Assert.Contains("Doctor", patientNotification.Message);
         Assert.False(patientNotification.IsRead);
-        Assert.Single((await client.GetFromJsonAsync<List<NotificationModel>>(patientUrl))!);
+        Assert.Single((await client.GetFromJsonAsync<PagedResult<NotificationModel>>(patientUrl))!.ResultList);
         Assert.Equal(HttpStatusCode.InternalServerError, (await client.PatchAsync($"{patientUrl}/{doctorNotification.Id}/read", null)).StatusCode);
         Assert.Equal(HttpStatusCode.InternalServerError, (await client.DeleteAsync($"{patientUrl}/{doctorNotification.Id}")).StatusCode);
 
         SetIdentity(client, "Patient", "other-patient");
-        Assert.Empty((await client.GetFromJsonAsync<List<NotificationModel>>(patientUrl))!);
+        Assert.Empty((await client.GetFromJsonAsync<PagedResult<NotificationModel>>(patientUrl))!.ResultList);
         Assert.Equal(HttpStatusCode.InternalServerError, (await client.PatchAsync($"{patientUrl}/{patientNotification.Id}/read", null)).StatusCode);
         Assert.Equal(HttpStatusCode.InternalServerError, (await client.DeleteAsync($"{patientUrl}/{patientNotification.Id}")).StatusCode);
 
         SetIdentity(client, "Doctor", "other-doctor");
-        Assert.Empty((await client.GetFromJsonAsync<List<NotificationModel>>(doctorUrl))!);
+        Assert.Empty((await client.GetFromJsonAsync<PagedResult<NotificationModel>>(doctorUrl))!.ResultList);
         Assert.Equal(HttpStatusCode.InternalServerError, (await client.PatchAsync($"{doctorUrl}/{doctorNotification.Id}/read", null)).StatusCode);
         SetIdentity(client, "Doctor", "doctor");
         Assert.Equal(HttpStatusCode.InternalServerError, (await client.PatchAsync($"{doctorUrl}/{patientNotification.Id}/read", null)).StatusCode);
-        doctorNotifications = await client.GetFromJsonAsync<List<NotificationModel>>(doctorUrl);
-        Assert.False(Assert.Single(doctorNotifications!).IsRead);
+        doctorNotifications = await client.GetFromJsonAsync<PagedResult<NotificationModel>>(doctorUrl);
+        Assert.False(Assert.Single(doctorNotifications!.ResultList).IsRead);
         var doctorRead = await client.PatchAsync($"{doctorUrl}/{doctorNotification.Id}/read", null);
         Assert.Equal(HttpStatusCode.OK, doctorRead.StatusCode);
         Assert.True((await doctorRead.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("success").GetBoolean());
-        var readDoctorNotification = Assert.Single((await client.GetFromJsonAsync<List<NotificationModel>>(doctorUrl))!);
+        var readDoctorNotification = Assert.Single((await client.GetFromJsonAsync<PagedResult<NotificationModel>>(doctorUrl))!.ResultList);
         Assert.True(readDoctorNotification.IsRead);
         Assert.NotNull(readDoctorNotification.ReadAt);
 
         SetIdentity(client, "Patient", "patient");
-        patientNotifications = await client.GetFromJsonAsync<List<NotificationModel>>(patientUrl);
-        Assert.False(Assert.Single(patientNotifications!).IsRead);
+        patientNotifications = await client.GetFromJsonAsync<PagedResult<NotificationModel>>(patientUrl);
+        Assert.False(Assert.Single(patientNotifications!.ResultList).IsRead);
         var patientRead = await client.PatchAsync($"{patientUrl}/{patientNotification.Id}/read", null);
         Assert.Equal(HttpStatusCode.OK, patientRead.StatusCode);
         Assert.True((await patientRead.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("success").GetBoolean());
-        var readPatientNotification = Assert.Single((await client.GetFromJsonAsync<List<NotificationModel>>(patientUrl))!);
+        var readPatientNotification = Assert.Single((await client.GetFromJsonAsync<PagedResult<NotificationModel>>(patientUrl))!.ResultList);
         Assert.True(readPatientNotification.IsRead);
         Assert.NotNull(readPatientNotification.ReadAt);
         var dismissed = await client.DeleteAsync($"{patientUrl}/{patientNotification.Id}");
         Assert.Equal(HttpStatusCode.OK, dismissed.StatusCode);
         Assert.True((await dismissed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("success").GetBoolean());
-        Assert.Empty((await client.GetFromJsonAsync<List<NotificationModel>>(patientUrl))!);
-        Assert.Empty((await client.GetFromJsonAsync<List<NotificationModel>>(patientUrl))!);
+        Assert.Empty((await client.GetFromJsonAsync<PagedResult<NotificationModel>>(patientUrl))!.ResultList);
+        Assert.Empty((await client.GetFromJsonAsync<PagedResult<NotificationModel>>(patientUrl))!.ResultList);
 
         SetIdentity(client, "Doctor", "doctor");
-        Assert.True(Assert.Single((await client.GetFromJsonAsync<List<NotificationModel>>(doctorUrl))!).IsRead);
+        Assert.True(Assert.Single((await client.GetFromJsonAsync<PagedResult<NotificationModel>>(doctorUrl))!.ResultList).IsRead);
     }
 
     private static void SetIdentity(HttpClient client, string role, string userId)

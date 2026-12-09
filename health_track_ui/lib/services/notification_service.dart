@@ -16,9 +16,9 @@ class NotificationService extends BaseApiService {
   Future<List<NotificationModel>> getPatientNotifications({
     int take = 50,
   }) async {
-    return getList<NotificationModel>(
+    return getAllPages<NotificationModel>(
       '/Notification/patient',
-      queryParameters: {'take': take.toString()},
+      pageSize: take,
       fromJson: (json) => NotificationModel.fromJson(json),
     );
   }
@@ -34,10 +34,25 @@ class NotificationService extends BaseApiService {
   Future<List<NotificationModel>> getDoctorNotifications({
     int take = 10,
   }) async {
-    return getList<NotificationModel>(
+    return getAllPages<NotificationModel>(
       '/Notification/doctor',
-      queryParameters: {'take': take.toString()},
+      pageSize: take,
       fromJson: (json) => NotificationModel.fromJson(json),
+    );
+  }
+
+  Future<List<NotificationModel>> getRecentDoctorNotifications({
+    int take = 50,
+  }) {
+    if (take < 1 || take > 100) {
+      throw ArgumentError.value(take, 'take', 'Must be between 1 and 100');
+    }
+    return get<List<NotificationModel>>(
+      '/Notification/doctor',
+      queryParameters: {'page': '0', 'pageSize': '$take'},
+      fromJson: (json) => (json['resultList'] as List)
+          .map((item) => NotificationModel.fromJson(item as Map<String, dynamic>))
+          .toList(),
     );
   }
 

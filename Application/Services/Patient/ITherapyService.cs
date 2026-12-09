@@ -6,10 +6,10 @@ namespace Application.Services.Patient
     public interface ITherapyService
     {
         void AddTherapy(string patientId, TherapyInsertRequest request);
-        List<TherapyModel> GetTherapies(string patientId);
+        PagedResult<TherapyModel> GetTherapies(string patientId, int page = 0, int pageSize = 100);
         TherapyModel UpdateTherapy(string patientId, int therapyId, TherapyUpdateRequest request);
         void DeleteTherapy(string patientId, int therapyId);
-        List<PatientTherapyModel> GetMyTherapies(string patientId);
+        PagedResult<PatientTherapyModel> GetMyTherapies(string patientId, int page = 0, int pageSize = 100);
         void MarkTherapyTaken(string patientId, int therapyId, TherapyTakenRequest request);
         void UpdateMyTherapyReminder(string patientId, int therapyId, TherapyReminderRequest request);
     }

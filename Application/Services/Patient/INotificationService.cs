@@ -7,9 +7,9 @@ namespace Application.Services.Patient
     {
         Task<bool?> GetPatientPreferenceAsync(string patientId, CancellationToken cancellationToken);
         Task<bool?> SetPatientPreferenceAsync(string patientId, bool enabled, CancellationToken cancellationToken);
-        List<NotificationModel> GetDoctorNotifications(string doctorId, int take = 10);
+        PagedResult<NotificationModel> GetDoctorNotifications(string doctorId, int page = 0, int pageSize = 10);
         void MarkDoctorNotificationAsRead(string doctorId, int notificationId);
-        List<NotificationModel> GetPatientNotifications(string patientId, int take = 50);
+        PagedResult<NotificationModel> GetPatientNotifications(string patientId, int page = 0, int pageSize = 50);
         void MarkPatientNotificationAsRead(string patientId, int notificationId);
         void DeletePatientNotification(string patientId, int notificationId);
     }

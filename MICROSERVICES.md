@@ -35,13 +35,18 @@ Compose network. Named volumes retain the database and RabbitMQ state across
 container restarts. On first startup the API applies migrations and seeds demo
 data because this Compose setup uses the Development environment. It is not a
 production configuration; demo accounts and development endpoints are enabled.
+The development seeder also adds fictional measurements, journal entries,
+appointments, diagnoses, therapy and notifications to the demo accounts. A
+database seed marker prevents this additional set from being inserted again on
+restart; it does not refresh older dates. Existing real-user records are not
+replaced.
 
 The `.env` file is the source of the Compose settings, including the API port,
 SQL database/host, JWT settings, RabbitMQ connection, email provider, and
 heart-risk model settings. Compose passes these as .NET environment variables;
-it does not copy `.env` into containers. Keep `SQL_DATABASE=HealthTrackAppDb`
-to continue using the existing database: changing the name creates or targets a
-different database. Changing SQL or RabbitMQ passwords in `.env` alone does
+it does not copy `.env` into containers. Use `SQL_DATABASE=210029` for the
+project database. Changing this setting alone targets a different database;
+it does not rename an existing one or transfer its data. Changing SQL or RabbitMQ passwords in `.env` alone does
 not rotate credentials already stored in existing volumes. Do not remove
 volumes to apply configuration changes.
 
@@ -74,28 +79,51 @@ to the back of the queue before acknowledging the original. This prevents a
 single failing message from permanently blocking other queued emails, though
 each failed attempt delays this single worker for 30 seconds.
 
-## Optional reviewer patient accounts
+## Reviewer patient accounts
 
-After the API has initialized the database, create a private JSON file outside
-the repository with the following shape, replacing the example values:
+The Development API automatically creates and populates the five reviewer
+accounts at startup, both with Compose and when running the API directly.
+No extra file, flag or provisioning command is needed. Their email addresses
+are listed in `HealthTrackApp/ReviewerStartupSeeder.cs`. On a fresh database,
+their password is the same public demo password as the other demo accounts:
+`HealthTrackDemo2026!`.
 
-```json
-{"password":"YOUR_SHARED_DEMO_PASSWORD","emails":["reviewer@edu.fit.ba"]}
-```
+All records are fictional. Existing demo accounts keep their passwords and
+profile changes; the public demo password applies only to newly created
+accounts. A per-account marker prevents duplicate records or restoration of
+deleted records. An existing non-demo account with one of these addresses is
+not modified; the API stops with an error so the conflict can be resolved.
+No email is sent. This runs only in Development: never expose a Development
+instance or use its public demo credentials for real data.
 
-Use a unique password with uppercase and lowercase letters and digits. Treat
-this file as a secret and share the password privately. In PowerShell, from the
-repository directory, run:
+The optional provisioner can also create other accounts manually by providing
+JSON on standard input:
 
 ```powershell
 Get-Content -Raw 'C:\private\reviewer-accounts.json' | docker compose run --build --rm -T reviewer-provisioner
 ```
 
 The tool creates Patient accounts with fictitious profile data and does not
-send email. Existing accounts are skipped without changing their role or
+send email. New accounts have a fictional date of birth and gender compatible
+with the heart-risk model's input requirements. Existing accounts are skipped without changing their role or
 password; their owners must use their existing credentials. If any creation
 fails, new accounts from that run are rolled back. Keep the private file out
-of source control and delete it securely when it is no longer needed. Anyone
-running their own Docker instance needs their own private input and must run
-the command against their own database; accounts are not automatically
-distributed with the project.
+of source control and delete it securely when it is no longer needed. Anyone running their own Docker instance needs their own private input; the
+credentials and accounts are not distributed with the project.
+
+To explicitly add fictional health records to an existing **demo patient**
+account, after the development API has initialized the database, run:
+
+```powershell
+docker compose run --build --rm -T reviewer-provisioner --seed-patient reviewer@edu.fit.ba
+```
+
+Only use an account whose owner has agreed to fictional data: doctors can see
+the records. This adds measurements, appointments, a diagnosis, therapy,
+journal entries and an in-app notification if enabled. No email is sent and
+the profile and password are unchanged. A per-account marker prevents repeat
+insertion; it does not restore deleted demo records. To test heart-risk
+assessment, the profile must also have a supported gender and age 32–70; the
+account holder can change these in profile settings if necessary. The
+assessment requires the latest systolic and diastolic measurements to have
+the same timestamp and also needs weight and height.

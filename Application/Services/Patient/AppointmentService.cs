@@ -18,11 +18,12 @@ namespace Application.Services.Patient
             _userManager = userManager;
         }
 
-        public List<AppointmentModel> GetAppointments(string patientId)
+        public PagedResult<AppointmentModel> GetAppointments(string patientId, int page = 0, int pageSize = 100)
         {
             var appointments = dbContext.Appointments
                 .Where(a => a.PatientId == patientId)
                 .OrderByDescending(a => a.AppointmentDate)
+                .ThenByDescending(a => a.Id)
                 .Select(a => new AppointmentModel
                 {
                     Id = a.Id,
@@ -35,13 +36,13 @@ namespace Application.Services.Patient
                         ? string.Concat(a.Doctor.FirstName, " ", a.Doctor.LastName)
                         : null,
                 })
-                .ToList();
+                .ToPage(page, pageSize);
 
             // AppointmentDate se u bazi čuva kao UTC, ali EF Core ga učitava kao
             // DateTimeKind.Unspecified, pa JSON serijalizacija ne dodaje "Z" oznaku.
             // Bez nje Flutter klijent tumači vrijeme kao lokalno umjesto UTC, što
             // uzrokuje pomak za razliku vremenske zone (npr. 15:30 prikazano kao 13:30).
-            foreach (var appointment in appointments)
+            foreach (var appointment in appointments.ResultList)
             {
                 appointment.AppointmentDate = DateTime.SpecifyKind(appointment.AppointmentDate, DateTimeKind.Utc);
             }
@@ -49,7 +50,7 @@ namespace Application.Services.Patient
             return appointments;
         }
 
-        public List<AppointmentModel> GetDoctorAppointments(string doctorId, DateTime from, DateTime to)
+        public PagedResult<AppointmentModel> GetDoctorAppointments(string doctorId, DateTime from, DateTime to, int page = 0, int pageSize = 100)
         {
             var fromUtc = DateTime.SpecifyKind(from, DateTimeKind.Utc);
             var toUtc = DateTime.SpecifyKind(to, DateTimeKind.Utc);
@@ -61,6 +62,7 @@ namespace Application.Services.Patient
                             a.Status != "Cancelled" &&
                             a.Status != "Otkazan")
                 .OrderBy(a => a.AppointmentDate)
+                .ThenBy(a => a.Id)
                 .Select(a => new AppointmentModel
                 {
                     Id = a.Id,
@@ -73,10 +75,10 @@ namespace Application.Services.Patient
                         ? string.Concat(a.Patient.FirstName, " ", a.Patient.LastName)
                         : null,
                 })
-                .ToList();
+                .ToPage(page, pageSize);
 
             // AppointmentDate se u bazi čuva kao UTC (vidi napomenu u GetAppointments).
-            foreach (var appointment in appointments)
+            foreach (var appointment in appointments.ResultList)
             {
                 appointment.AppointmentDate = DateTime.SpecifyKind(appointment.AppointmentDate, DateTimeKind.Utc);
             }
@@ -228,20 +230,21 @@ namespace Application.Services.Patient
             return GetAvailableAppointmentSlotsForDoctor(doctorId, date);
         }
 
-        public List<DoctorLookupModel> GetDoctorsForAppointments()
+        public PagedResult<DoctorLookupModel> GetDoctorsForAppointments(int page = 0, int pageSize = 100)
         {
             return _userManager.Users
                 .OfType<Domain.Entities.Doctor>()
                 .Where(d => d.IsActive)
                 .OrderBy(d => d.FirstName)
                 .ThenBy(d => d.LastName)
+                .ThenBy(d => d.Id)
                 .Select(d => new DoctorLookupModel
                 {
                     DoctorId = d.Id,
                     FullName = string.Concat(d.FirstName, " ", d.LastName),
                     Specialization = d.Specialization,
                 })
-                .ToList();
+                .ToPage(page, pageSize);
         }
 
         public List<DateTime> GetAvailableAppointmentSlotsForDoctor(string doctorId, DateTime date)

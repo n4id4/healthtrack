@@ -454,6 +454,20 @@ namespace Infrastructure.Migrations
                     b.ToTable("TherapyLogs");
                 });
 
+            modelBuilder.Entity("Infrastructure.Data.DemoSeedState", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("AppliedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Name");
+
+                    b.ToTable("DemoSeedStates");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")

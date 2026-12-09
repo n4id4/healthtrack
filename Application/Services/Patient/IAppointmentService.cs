@@ -5,12 +5,12 @@ namespace Application.Services.Patient
 {
     public interface IAppointmentService
     {
-        List<AppointmentModel> GetAppointments(string patientId);
+        PagedResult<AppointmentModel> GetAppointments(string patientId, int page = 0, int pageSize = 100);
         void AddAppointment(string patientId, string doctorId, AppointmentInsertRequest request);
         void BookAppointment(string userId, string role, AppointmentBookRequest request);
         List<DateTime> GetAvailableAppointmentSlots(string patientId, string doctorId, DateTime date);
-        List<AppointmentModel> GetDoctorAppointments(string doctorId, DateTime from, DateTime to);
-        List<DoctorLookupModel> GetDoctorsForAppointments();
+        PagedResult<AppointmentModel> GetDoctorAppointments(string doctorId, DateTime from, DateTime to, int page = 0, int pageSize = 100);
+        PagedResult<DoctorLookupModel> GetDoctorsForAppointments(int page = 0, int pageSize = 100);
         List<DateTime> GetAvailableAppointmentSlotsForDoctor(string doctorId, DateTime date);
         void CancelDoctorAppointment(string doctorId, int appointmentId);
         void CancelMyAppointment(string patientId, int appointmentId);

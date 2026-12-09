@@ -101,12 +101,25 @@ public class PatientSearchTests
         Assert.Empty(noMatch!.ResultList);
         Assert.Equal(0, noMatch.TotalCount);
         var beyond = await client.GetFromJsonAsync<PagedResult<PatientModel>>(
-            $"{url}?Page=2147483647&PageSize=2147483647");
+            $"{url}?Page=2147483647&PageSize=100");
         Assert.Equal(4, beyond!.TotalCount);
         Assert.Empty(beyond.ResultList);
 
-        foreach (var query in new[] { "Page=-1&PageSize=1", "Page=0&PageSize=0", "Page=0", "PageSize=1" })
+        foreach (var query in new[] { "Page=-1&PageSize=1", "Page=0&PageSize=0", "Page=0&PageSize=101", "Page=0", "PageSize=1" })
             Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"{url}?{query}")).StatusCode);
+
+        using (var scope = app.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.Patients.AddRange(Enumerable.Range(0, 101).Select(i =>
+                new Patient { Id = $"bulk-{i:D3}", FirstName = "Bulk", LastName = "Patient" }));
+            await db.SaveChangesAsync();
+        }
+        var defaultPage = await client.GetFromJsonAsync<PagedResult<PatientModel>>($"{url}?NameGTE=Bulk");
+        var lastPage = await client.GetFromJsonAsync<PagedResult<PatientModel>>($"{url}?NameGTE=Bulk&Page=1&PageSize=100");
+        Assert.Equal(101, defaultPage!.TotalCount);
+        Assert.Equal(100, defaultPage.ResultList.Count);
+        Assert.Single(lastPage!.ResultList);
     }
 
     private sealed class DoctorAuthenticationHandler(

@@ -5,6 +5,8 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using API.Controllers;
 using API.Services;
+using Application.DTOs;
+using Application.DTOs.Models;
 using Domain.Entities;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication;
@@ -107,6 +109,13 @@ public class RegistrationTests
         var doctor = await users.FindByEmailAsync("doctor@example.com");
         Assert.IsType<Doctor>(doctor);
         Assert.Contains("Doctor", await users.GetRolesAsync(doctor!));
+        var doctorPage = await client.GetFromJsonAsync<PagedResult<AdminUserModel>>("/api/Admin/users?role=Doctor&pageSize=1");
+        Assert.Equal(1, doctorPage!.TotalCount);
+        Assert.Equal("doctor@example.com", Assert.Single(doctorPage.ResultList).Email);
+        var nextPage = await client.GetFromJsonAsync<PagedResult<AdminUserModel>>("/api/Admin/users?role=Doctor&page=1&pageSize=1");
+        Assert.Equal(1, nextPage!.TotalCount);
+        Assert.Empty(nextPage.ResultList);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/Admin/users?pageSize=101")).StatusCode);
     }
 
     private sealed class FakeSender : IEmailSender

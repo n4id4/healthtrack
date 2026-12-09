@@ -29,10 +29,13 @@ namespace Infrastructure.Data
         public DbSet<HealthJournal> HealthJournals { get; set; }
         public DbSet<PatientParameter> PatientParameters { get; set; }
         public DbSet<Recommendation> Recommendations { get; set; }
+        public DbSet<DemoSeedState> DemoSeedStates { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<DemoSeedState>().HasKey(state => state.Name);
+            modelBuilder.Entity<DemoSeedState>().Property(state => state.Name).HasMaxLength(100);
 
             // Konfiguracija TPH (Table Per Hierarchy) za User, Patient, Doctor
             modelBuilder.Entity<User>()

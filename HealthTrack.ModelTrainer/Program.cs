@@ -57,7 +57,11 @@ if (args.Contains("--provjeri-model"))
     return;
 }
 
-var trainingPath = @"C:\Users\Anmite\Documents\framingham_trening.csv";
+var dataDirectory = Path.Combine(
+    projectDirectory?.FullName ?? Directory.GetCurrentDirectory(),
+    "Data"
+);
+var trainingPath = Path.Combine(dataDirectory, "framingham_trening.csv");
 
 if (!File.Exists(trainingPath))
 {
@@ -273,7 +277,7 @@ Console.WriteLine($"\nOsnovni rizik iz treninga: {osnovniRizik:P2}");
 Console.WriteLine($"Brier modela: {brierModel:F4}");
 Console.WriteLine($"Brier osnovne procjene: {brierOsnovni:F4}");
 
-var testPath = @"C:\Users\Anmite\Documents\framingham_test.csv";
+var testPath = Path.Combine(dataDirectory, "framingham_test.csv");
 
 if (!File.Exists(testPath))
 {

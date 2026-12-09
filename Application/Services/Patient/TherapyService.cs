@@ -89,11 +89,12 @@ namespace Application.Services.Patient
             dbContext.SaveChanges();
         }
 
-        public List<TherapyModel> GetTherapies(string patientId)
+        public PagedResult<TherapyModel> GetTherapies(string patientId, int page = 0, int pageSize = 100)
         {
             return dbContext.Therapies
                 .Where(t => t.PatientId == patientId)
                 .OrderByDescending(t => t.StartDate)
+                .ThenByDescending(t => t.Id)
                 .Select(t => new TherapyModel
                 {
                     Id = t.Id,
@@ -117,10 +118,10 @@ namespace Application.Services.Patient
                     EndDate = t.EndDate,
                     IsActive = t.IsActive,
                 })
-                .ToList();
+                .ToPage(page, pageSize);
         }
 
-        public List<PatientTherapyModel> GetMyTherapies(string patientId)
+        public PagedResult<PatientTherapyModel> GetMyTherapies(string patientId, int page = 0, int pageSize = 100)
         {
             var dayStart = DateTime.UtcNow.Date;
             var dayEnd = dayStart.AddDays(1);
@@ -128,6 +129,7 @@ namespace Application.Services.Patient
             return dbContext.Therapies
                 .Where(t => t.PatientId == patientId && t.IsActive)
                 .OrderByDescending(t => t.StartDate)
+                .ThenByDescending(t => t.Id)
                 .Select(t => new PatientTherapyModel
                 {
                     Id = t.Id,
@@ -155,7 +157,7 @@ namespace Application.Services.Patient
                         log.TakenAt >= dayStart &&
                         log.TakenAt < dayEnd),
                 })
-                .ToList();
+                .ToPage(page, pageSize);
         }
 
         public void MarkTherapyTaken(string patientId, int therapyId, TherapyTakenRequest request)

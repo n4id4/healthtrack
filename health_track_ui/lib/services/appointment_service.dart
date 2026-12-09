@@ -4,7 +4,7 @@ import 'base_api_service.dart';
 
 class AppointmentService extends BaseApiService {
   Future<List<AppointmentModel>> getAppointments(String patientId) async {
-    return getList<AppointmentModel>(
+    return getAllPages<AppointmentModel>(
       '/Appointment/patients/$patientId',
       fromJson: (json) => AppointmentModel.fromJson(json),
     );
@@ -14,7 +14,7 @@ class AppointmentService extends BaseApiService {
     DateTime from,
     DateTime to,
   ) async {
-    return getList<AppointmentModel>(
+    return getAllPages<AppointmentModel>(
       '/Appointment/doctor',
       queryParameters: {
         'from': from.toUtc().toIso8601String(),
@@ -45,7 +45,7 @@ class AppointmentService extends BaseApiService {
   }
 
   Future<List<DoctorOptionModel>> getDoctorsForAppointments() async {
-    return getList<DoctorOptionModel>(
+    return getAllPages<DoctorOptionModel>(
       '/Appointment/doctors',
       fromJson: (json) => DoctorOptionModel.fromJson(json),
     );

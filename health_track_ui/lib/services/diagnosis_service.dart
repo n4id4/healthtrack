@@ -32,7 +32,7 @@ class DiagnosisService extends BaseApiService {
   }
 
   Future<List<DiagnosisModel>> getDiagnoses(String patientId) async {
-    return getList<DiagnosisModel>(
+    return getAllPages<DiagnosisModel>(
       '/Diagnosis/patients/$patientId',
       fromJson: (json) => DiagnosisModel.fromJson(json),
     );

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.ComponentModel.DataAnnotations;
 using Application.DTOs;
 using Application.Services.Patient;
 using Microsoft.AspNetCore.Authorization;
@@ -13,12 +14,14 @@ namespace API.Controllers
     {
         [HttpGet("patients/{patientId}")]
         [Authorize(Roles = "Doctor,Patient")]
-        public IActionResult GetAppointments(string patientId)
+        public IActionResult GetAppointments(string patientId,
+            [FromQuery, Range(0, int.MaxValue)] int page = 0,
+            [FromQuery, Range(1, 100)] int pageSize = 100)
         {
             if (!PatientAccess.CanRead(User, patientId))
                 return Forbid();
 
-            return Ok(appointmentService.GetAppointments(patientId));
+            return Ok(appointmentService.GetAppointments(patientId, page, pageSize));
         }
 
         [HttpPost("patients/{patientId}")]
@@ -46,20 +49,24 @@ namespace API.Controllers
 
         [HttpGet("doctor")]
         [Authorize(Roles = "Doctor")]
-        public IActionResult GetDoctorAppointments([FromQuery] DateTime from, [FromQuery] DateTime to)
+        public IActionResult GetDoctorAppointments([FromQuery] DateTime from, [FromQuery] DateTime to,
+            [FromQuery, Range(0, int.MaxValue)] int page = 0,
+            [FromQuery, Range(1, 100)] int pageSize = 100)
         {
             var doctorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrWhiteSpace(doctorId))
                 return Unauthorized(new { message = "Doktor nije autentifikovan" });
 
-            return Ok(appointmentService.GetDoctorAppointments(doctorId, from, to));
+            return Ok(appointmentService.GetDoctorAppointments(doctorId, from, to, page, pageSize));
         }
 
         [HttpGet("doctors")]
         [Authorize(Roles = "Doctor,Patient")]
-        public IActionResult GetDoctorsForAppointments()
+        public IActionResult GetDoctorsForAppointments(
+            [FromQuery, Range(0, int.MaxValue)] int page = 0,
+            [FromQuery, Range(1, 100)] int pageSize = 100)
         {
-            return Ok(appointmentService.GetDoctorsForAppointments());
+            return Ok(appointmentService.GetDoctorsForAppointments(page, pageSize));
         }
 
         [HttpGet("free-slots")]

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.ComponentModel.DataAnnotations;
 using API.DTOs;
 using Application.Services.Patient;
 using Microsoft.AspNetCore.Authorization;
@@ -40,7 +41,9 @@ namespace API.Controllers
 
         [HttpGet("doctor")]
         [Authorize(Roles = "Doctor")]
-        public IActionResult GetMyNotifications([FromQuery] int take = 10)
+        public IActionResult GetMyNotifications(
+            [FromQuery, Range(0, int.MaxValue)] int page = 0,
+            [FromQuery, Range(1, 100)] int pageSize = 10)
         {
             var doctorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrWhiteSpace(doctorId))
@@ -48,7 +51,7 @@ namespace API.Controllers
                 return Unauthorized(new { message = "Doktor nije autentifikovan" });
             }
 
-            var result = notificationService.GetDoctorNotifications(doctorId, take);
+            var result = notificationService.GetDoctorNotifications(doctorId, page, pageSize);
             return Ok(result);
         }
 
@@ -68,7 +71,9 @@ namespace API.Controllers
 
         [HttpGet("patient")]
         [Authorize(Roles = "Patient")]
-        public IActionResult GetMyPatientNotifications([FromQuery] int take = 50)
+        public IActionResult GetMyPatientNotifications(
+            [FromQuery, Range(0, int.MaxValue)] int page = 0,
+            [FromQuery, Range(1, 100)] int pageSize = 50)
         {
             var patientId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrWhiteSpace(patientId))
@@ -76,7 +81,7 @@ namespace API.Controllers
                 return Unauthorized(new { message = "Pacijent nije autentifikovan" });
             }
 
-            return Ok(notificationService.GetPatientNotifications(patientId, take));
+            return Ok(notificationService.GetPatientNotifications(patientId, page, pageSize));
         }
 
         [HttpPatch("patient/{notificationId}/read")]

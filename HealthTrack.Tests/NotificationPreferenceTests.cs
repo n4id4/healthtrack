@@ -85,10 +85,10 @@ public class NotificationPreferenceTests
         Assert.False(await service.GetPatientPreferenceAsync("one", default));
         Assert.True(await service.GetPatientPreferenceAsync("two", default));
         Assert.Null(await service.SetPatientPreferenceAsync("missing", true, default));
-        Assert.Equal("Old", Assert.Single(service.GetPatientNotifications("one")).Title);
+        Assert.Equal("Old", Assert.Single(service.GetPatientNotifications("one").ResultList).Title);
         Assert.Single(db.Notifications);
         Assert.True(await service.SetPatientPreferenceAsync("one", true, default));
-        Assert.Equal(2, service.GetPatientNotifications("one").Count);
+        Assert.Equal(2, service.GetPatientNotifications("one").ResultList.Count);
     }
 
     [Fact]

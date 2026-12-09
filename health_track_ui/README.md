@@ -17,6 +17,8 @@ Flutter aplikacija za HealthTrack sistem sa podrškom za desktop (Windows) i mob
 - Funkcionalnosti: Upravljanje korisnicima, doktorima, pacijentima i sistemskim postavkama
 - Šifarnik lijekova: pregled, pretraga, dodavanje, uređivanje i brisanje
   lijekova koji nisu povezani s terapijom.
+- API šifarnika vraća stranice od najviše 100 lijekova, a aplikacija učitava
+  sve stranice kako bi pregled i izbor lijekova ostali potpuni.
 
 ### Doctor (Doktor)
 - Pristup: Desktop i mobilna aplikacija
@@ -36,11 +38,21 @@ Flutter aplikacija za HealthTrack sistem sa podrškom za desktop (Windows) i mob
   obavijesti u aplikaciji, ali zadržava postojeće. E-mail postavke su odvojene.
 - Pacijent može pristupiti samo vlastitim zdravstvenim podacima. Doktori mogu
   pregledati i uređivati sve pacijente te dodavati dijagnoze i terapije.
-- API lista pacijenata podržava filtere `NameGTE` i `LastNameGTE`
-  te opcionalnu paginaciju pomoću `Page` (počevši od 0) i `PageSize`. Oba
-  parametra paginacije moraju biti navedena; `totalCount` označava ukupan broj
-  rezultata nakon filtriranja. Postojeći prikaz u aplikaciji i dalje pretražuje
-  prethodno učitane pacijente po imenu i prezimenu.
+- API lista pacijenata podržava filtere `NameGTE` i `LastNameGTE` te
+  `Page` (počevši od 0) i `PageSize` (1–100). Ako se izostave, vraća se prva
+  stranica do 100 rezultata; ako se navedu, oba parametra su potrebna.
+  `totalCount` označava broj rezultata nakon filtriranja. Aplikacija dohvaća
+  sve stranice i pretražuje učitane pacijente po imenu i prezimenu.
+
+## Paginacija API-ja
+
+Liste korisnika, pacijenata, doktora, lijekova, termina, terapija, dijagnoza,
+dnevnika i obavijesti vraćaju `totalCount` i `resultList`. Parametar `page`
+počinje od 0, a `pageSize` je najviše 100. Flutter za postojeće prikaze
+automatski dohvaća sve stranice, bez vidljivih kontrola za paginaciju; time se
+ograničava veličina pojedinačnog odgovora, ali ne i ukupna količina podataka
+učitanih u aplikaciju. Brojač doktorovih obavijesti pregledava samo prvih 50.
+Historija mjerenja i podaci za grafikone koriste zasebne postojeće odgovore.
 
 ## Preduvjeti
 
@@ -50,6 +62,7 @@ Flutter aplikacija za HealthTrack sistem sa podrškom za desktop (Windows) i mob
 - Za Android: Android Studio sa Android SDK
 - Backend API mora biti pokrenut (provjeri backend projekt u parent folderu)
 - Za Docker Compose i asinhrone e-mail podsjetnike vidi [upute za mikroservise](../MICROSERVICES.md).
+- Sistem preporuka za zdravlje srca opisan je u [dokumentaciji](../RECOMMENDER-SISTEM.md).
 
 ## Instalacija
 

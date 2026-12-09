@@ -97,6 +97,40 @@ class BaseApiService {
     return _handleResponse<T>(response, fromJson);
   }
 
+  Future<List<T>> getAllPages<T>(
+    String endpoint, {
+    Map<String, String> queryParameters = const {},
+    int pageSize = 100,
+    required T Function(Map<String, dynamic>) fromJson,
+  }) async {
+    if (pageSize < 1 || pageSize > 100) {
+      throw ArgumentError.value(pageSize, 'pageSize', 'Must be between 1 and 100');
+    }
+    final results = <T>[];
+    var page = 0;
+    while (true) {
+      final response = await get<Map<String, dynamic>>(
+        endpoint,
+        queryParameters: {
+          ...queryParameters,
+          'page': '$page',
+          'pageSize': '$pageSize',
+        },
+        fromJson: (json) => json,
+      );
+      final items = response['resultList'] as List<dynamic>;
+      final totalCount = response['totalCount'] as int;
+      results.addAll(
+        items.map((item) => fromJson(item as Map<String, dynamic>)),
+      );
+      if (results.length >= totalCount) return results;
+      if (items.isEmpty) {
+        throw StateError('Lista podataka je nepotpuna. Pokušajte ponovo.');
+      }
+      page++;
+    }
+  }
+
   Future<List<T>> getList<T>(
     String endpoint, {
     Map<String, String>? queryParameters,

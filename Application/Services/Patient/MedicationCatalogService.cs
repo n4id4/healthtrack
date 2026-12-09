@@ -10,7 +10,7 @@ public sealed class MedicationCatalogConflictException(string message) : Excepti
 
 public sealed class MedicationCatalogService(ApplicationDbContext db) : IMedicationCatalogService
 {
-    public async Task<List<MedicationResponse>> GetAllAsync(string? search, CancellationToken cancellationToken)
+    public async Task<PagedResult<MedicationResponse>> GetAllAsync(string? search, int page, int pageSize, CancellationToken cancellationToken)
     {
         var query = db.Medications.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(search))
@@ -18,10 +18,16 @@ public sealed class MedicationCatalogService(ApplicationDbContext db) : IMedicat
             var term = search.Trim().ToUpperInvariant();
             query = query.Where(m => m.Name.ToUpper().Contains(term));
         }
-        return await query.OrderBy(m => m.Name).ThenBy(m => m.Id)
+        var total = await query.CountAsync(cancellationToken);
+        var offset = (long)page * pageSize;
+        if (offset >= total)
+            return new PagedResult<MedicationResponse> { TotalCount = total };
+        var items = await query.OrderBy(m => m.Name).ThenBy(m => m.Id)
+            .Skip((int)offset).Take(pageSize)
             .Select(m => new MedicationResponse(m.Id, m.Name, m.Description, m.SideEffects, m.Dosage,
                 db.Therapies.Any(t => t.MedicationId == m.Id)))
             .ToListAsync(cancellationToken);
+        return new PagedResult<MedicationResponse> { TotalCount = total, ResultList = items };
     }
 
     public Task<MedicationResponse?> GetAsync(int id, CancellationToken cancellationToken) =>

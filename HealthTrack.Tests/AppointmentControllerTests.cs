@@ -72,31 +72,31 @@ public class AppointmentControllerTests
             new AppointmentInsertRequest { AppointmentDate = day.AddHours(8), AppointmentType = "Kontrola" });
         Assert.Equal(HttpStatusCode.OK, created.StatusCode);
         Assert.True((await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("success").GetBoolean());
-        var appointments = await client.GetFromJsonAsync<List<AppointmentModel>>(patientUrl);
-        var first = Assert.Single(appointments!);
+        var appointments = await client.GetFromJsonAsync<PagedResult<AppointmentModel>>(patientUrl);
+        var first = Assert.Single(appointments!.ResultList);
         Assert.Equal("Kontrola", first.AppointmentType);
-        Assert.Single((await client.GetFromJsonAsync<List<AppointmentModel>>(doctorUrl))!);
+        Assert.Single((await client.GetFromJsonAsync<PagedResult<AppointmentModel>>(doctorUrl))!.ResultList);
         var patientSlots = await client.GetFromJsonAsync<List<DateTime>>($"{patientUrl}/available-slots?date={date}");
         Assert.DoesNotContain(day.AddHours(8), patientSlots!);
         Assert.Contains(day.AddHours(9), patientSlots!);
         var doctorSlots = await client.GetFromJsonAsync<List<DateTime>>(slotsUrl);
         Assert.DoesNotContain(day.AddHours(8), doctorSlots!);
-        Assert.Single((await client.GetFromJsonAsync<List<DoctorLookupModel>>(doctorsUrl))!);
+        Assert.Single((await client.GetFromJsonAsync<PagedResult<DoctorLookupModel>>(doctorsUrl))!.ResultList);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(bookUrl,
             new AppointmentBookRequest { AppointmentDate = day.AddHours(9) })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(bookUrl,
             new AppointmentBookRequest { PatientId = "patient", AppointmentDate = day.AddHours(9) })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.DeleteAsync($"/api/Appointment/{first.Id}")).StatusCode);
-        appointments = await client.GetFromJsonAsync<List<AppointmentModel>>(patientUrl);
-        Assert.Equal("Zakazano", appointments!.Single(a => a.Id == first.Id).Status);
+        appointments = await client.GetFromJsonAsync<PagedResult<AppointmentModel>>(patientUrl);
+        Assert.Equal("Zakazano", appointments!.ResultList.Single(a => a.Id == first.Id).Status);
         Assert.Equal(HttpStatusCode.OK, (await client.DeleteAsync($"/api/Appointment/doctor/{first.Id}")).StatusCode);
 
         client.DefaultRequestHeaders.Remove("X-Test-Role");
         client.DefaultRequestHeaders.Add("X-Test-Role", "Patient");
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(patientUrl)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/Appointment/patients/other")).StatusCode);
-        var notifications = await client.GetFromJsonAsync<List<NotificationModel>>("/api/Notification/patient");
-        var cancellation = Assert.Single(notifications!, n => n.Title == "Doktor je otkazao termin");
+        var notifications = await client.GetFromJsonAsync<PagedResult<NotificationModel>>("/api/Notification/patient");
+        var cancellation = Assert.Single(notifications!.ResultList, n => n.Title == "Doktor je otkazao termin");
         Assert.Equal("patient", cancellation.UserId);
         Assert.Contains("Doctor", cancellation.Message);
         Assert.Contains($"{day.AddHours(8):dd.MM.yyyy. HH:mm} UTC", cancellation.Message);
@@ -104,9 +104,9 @@ public class AppointmentControllerTests
         Assert.False(cancellation.SendEmail);
         Assert.Equal(HttpStatusCode.OK, (await client.PatchAsync($"/api/Notification/patient/{cancellation.Id}/read", null)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.DeleteAsync($"/api/Notification/patient/{cancellation.Id}")).StatusCode);
-        notifications = await client.GetFromJsonAsync<List<NotificationModel>>("/api/Notification/patient");
-        Assert.DoesNotContain(notifications!, n => n.Id == cancellation.Id);
-        Assert.Single((await client.GetFromJsonAsync<List<DoctorLookupModel>>(doctorsUrl))!);
+        notifications = await client.GetFromJsonAsync<PagedResult<NotificationModel>>("/api/Notification/patient");
+        Assert.DoesNotContain(notifications!.ResultList, n => n.Id == cancellation.Id);
+        Assert.Single((await client.GetFromJsonAsync<PagedResult<DoctorLookupModel>>(doctorsUrl))!.ResultList);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(doctorUrl)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"{patientUrl}/available-slots?date={date}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(patientUrl, new AppointmentInsertRequest())).StatusCode);
@@ -118,15 +118,15 @@ public class AppointmentControllerTests
             new AppointmentBookRequest { AppointmentDate = day.AddHours(10) })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(bookUrl,
             new AppointmentBookRequest { DoctorId = "doctor", AppointmentDate = day.AddHours(10) })).StatusCode);
-        appointments = await client.GetFromJsonAsync<List<AppointmentModel>>(patientUrl);
-        Assert.Equal(3, appointments!.Count);
-        var patientAppointment = appointments.Single(a => a.AppointmentDate == day.AddHours(10));
+        appointments = await client.GetFromJsonAsync<PagedResult<AppointmentModel>>(patientUrl);
+        Assert.Equal(3, appointments!.ResultList.Count);
+        var patientAppointment = appointments.ResultList.Single(a => a.AppointmentDate == day.AddHours(10));
         Assert.Equal(HttpStatusCode.Forbidden, (await client.DeleteAsync($"/api/Appointment/doctor/{patientAppointment.Id}")).StatusCode);
-        appointments = await client.GetFromJsonAsync<List<AppointmentModel>>(patientUrl);
-        Assert.Equal("Zakazano", appointments!.Single(a => a.Id == patientAppointment.Id).Status);
+        appointments = await client.GetFromJsonAsync<PagedResult<AppointmentModel>>(patientUrl);
+        Assert.Equal("Zakazano", appointments!.ResultList.Single(a => a.Id == patientAppointment.Id).Status);
         Assert.Equal(HttpStatusCode.OK, (await client.DeleteAsync($"/api/Appointment/{patientAppointment.Id}")).StatusCode);
-        appointments = await client.GetFromJsonAsync<List<AppointmentModel>>(patientUrl);
-        Assert.Equal("Otkazan", appointments!.Single(a => a.Id == patientAppointment.Id).Status);
+        appointments = await client.GetFromJsonAsync<PagedResult<AppointmentModel>>(patientUrl);
+        Assert.Equal("Otkazan", appointments!.ResultList.Single(a => a.Id == patientAppointment.Id).Status);
         client.DefaultRequestHeaders.Remove("X-Test-Role");
         client.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(patientUrl)).StatusCode);

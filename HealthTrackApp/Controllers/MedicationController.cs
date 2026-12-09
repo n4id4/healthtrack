@@ -1,5 +1,6 @@
 using Application.DTOs;
 using Application.Services.Patient;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,8 +12,12 @@ namespace API.Controllers;
 public sealed class MedicationController(IMedicationCatalogService service) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<List<MedicationResponse>>> GetAll([FromQuery] string? search, CancellationToken cancellationToken) =>
-        Ok(await service.GetAllAsync(search, cancellationToken));
+    public async Task<ActionResult<PagedResult<MedicationResponse>>> GetAll(
+        [FromQuery] string? search,
+        [FromQuery, Range(0, int.MaxValue)] int page = 0,
+        [FromQuery, Range(1, 100)] int pageSize = 100,
+        CancellationToken cancellationToken = default) =>
+        Ok(await service.GetAllAsync(search, page, pageSize, cancellationToken));
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<MedicationResponse>> GetById(int id, CancellationToken cancellationToken)

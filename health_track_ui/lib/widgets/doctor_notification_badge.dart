@@ -37,7 +37,9 @@ class _DoctorNotificationBadgeState extends State<DoctorNotificationBadge> {
 
   Future<void> _refresh() async {
     try {
-      final items = await _notificationService.getDoctorNotifications(take: 50);
+      final items = await _notificationService.getRecentDoctorNotifications(
+        take: 50,
+      );
       doctorUnreadNotificationCount.value = items
           .where((n) => !n.isRead)
           .length;

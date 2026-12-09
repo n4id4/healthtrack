@@ -8,9 +8,10 @@ class RecordingJournalService extends JournalService {
   bool? requiresAuth;
 
   @override
-  Future<List<T>> getList<T>(
+  Future<List<T>> getAllPages<T>(
     String endpoint, {
-    Map<String, String>? queryParameters,
+    Map<String, String> queryParameters = const {},
+    int pageSize = 100,
     required T Function(Map<String, dynamic>) fromJson,
   }) async {
     this.endpoint = endpoint;
@@ -50,8 +51,8 @@ void main() {
       final service = RecordingJournalService();
       final entries = await service.getMyJournal(DateTime(2026, 12, 7, 18, 30));
 
-      expect(service.endpoint, '/Journal/me?date=2026-12-07T00:00:00.000');
-      expect(service.queryParameters, isNull);
+      expect(service.endpoint, '/Journal/me');
+      expect(service.queryParameters, {'date': '2026-12-07T00:00:00.000'});
       expect(entries.single.id, 42);
       expect(entries.single.category, 'Nutrition');
       expect(entries.single.content, '2l vode');

@@ -65,8 +65,8 @@ public class TherapyControllerTests
             TherapyName = "Medication", Dosage = "10 mg", SideEffects = "Nausea"
         });
         Assert.Equal(HttpStatusCode.OK, created.StatusCode);
-        var therapies = await client.GetFromJsonAsync<List<TherapyModel>>(patientUrl);
-        var therapy = Assert.Single(therapies!);
+        var therapies = await client.GetFromJsonAsync<PagedResult<TherapyModel>>(patientUrl);
+        var therapy = Assert.Single(therapies!.ResultList);
         Assert.Equal("10 mg", therapy.Dosage);
         Assert.Equal("Nausea", therapy.SideEffects);
         var updateUrl = $"{patientUrl}/{therapy.Id}";
@@ -85,8 +85,9 @@ public class TherapyControllerTests
         var forbiddenUpdate = await client.PutAsJsonAsync(updateUrl, new TherapyUpdateRequest { TherapyName = "Medication" });
         Assert.Equal(HttpStatusCode.Forbidden, forbiddenUpdate.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.DeleteAsync(updateUrl)).StatusCode);
-        var mine = await client.GetFromJsonAsync<List<PatientTherapyModel>>(myUrl);
-        Assert.Equal(therapy.Id, Assert.Single(mine!).Id);
+        var mine = await client.GetFromJsonAsync<PagedResult<PatientTherapyModel>>(myUrl);
+        Assert.Equal(therapy.Id, Assert.Single(mine!.ResultList).Id);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"{myUrl}?pageSize=101")).StatusCode);
 
         var reminderUrl = $"{myUrl}/{therapy.Id}/reminder";
         var invalidReminder = await client.PutAsJsonAsync(reminderUrl,
@@ -97,8 +98,8 @@ public class TherapyControllerTests
         Assert.Equal(HttpStatusCode.OK, reminder.StatusCode);
         var taken = await client.PostAsJsonAsync($"{myUrl}/{therapy.Id}/taken", new TherapyTakenRequest { IsTaken = true });
         Assert.Equal(HttpStatusCode.OK, taken.StatusCode);
-        mine = await client.GetFromJsonAsync<List<PatientTherapyModel>>(myUrl);
-        var myTherapy = Assert.Single(mine!);
+        mine = await client.GetFromJsonAsync<PagedResult<PatientTherapyModel>>(myUrl);
+        var myTherapy = Assert.Single(mine!.ResultList);
         Assert.True(myTherapy.TakenToday);
         Assert.Equal("08:00", myTherapy.ReminderTime);
         Assert.Equal("Reminder", myTherapy.ReminderTitle);
@@ -108,8 +109,8 @@ public class TherapyControllerTests
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync(reminderUrl, new TherapyReminderRequest())).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync($"{myUrl}/{therapy.Id}/taken", new TherapyTakenRequest())).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.DeleteAsync(updateUrl)).StatusCode);
-        therapies = await client.GetFromJsonAsync<List<TherapyModel>>(patientUrl);
-        Assert.Empty(therapies!);
+        therapies = await client.GetFromJsonAsync<PagedResult<TherapyModel>>(patientUrl);
+        Assert.Empty(therapies!.ResultList);
         client.DefaultRequestHeaders.Remove("X-Test-Role");
         client.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(patientUrl)).StatusCode);

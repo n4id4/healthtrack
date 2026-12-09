@@ -21,6 +21,26 @@ builder.Services.AddIdentityCore<User>(options =>
 
 try
 {
+    if (args.Length > 0)
+    {
+        if (args.Length != 2 || args[0] != "--seed-patient" ||
+            !System.Net.Mail.MailAddress.TryCreate(args[1], out var address) ||
+            !string.Equals(address.Address, args[1], StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Usage: --seed-patient <existing-patient-email>");
+
+        using var seedHost = builder.Build();
+        using var seedScope = seedHost.Services.CreateScope();
+        var seedServices = seedScope.ServiceProvider;
+        var seedUser = await seedServices.GetRequiredService<UserManager<User>>().FindByEmailAsync(args[1]);
+        if (seedUser is not Patient seedPatient ||
+            !await seedServices.GetRequiredService<UserManager<User>>().IsInRoleAsync(seedPatient, "Patient"))
+            throw new InvalidOperationException("An existing patient account is required.");
+        var seeded = await ReviewerDemoDataSeeder.SeedAsync(
+            seedServices.GetRequiredService<ApplicationDbContext>(), seedPatient.Id);
+        Console.WriteLine(seeded ? "Fictional demo data added." : "Demo data was already added; no changes made.");
+        return;
+    }
+
     var input = await JsonSerializer.DeserializeAsync<ProvisionRequest>(
         Console.OpenStandardInput(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
     if (input is null || string.IsNullOrWhiteSpace(input.Password) || input.Emails is null || input.Emails.Length == 0)
@@ -59,8 +79,8 @@ try
             Email = email,
             FirstName = "Demo",
             LastName = "Pregled",
-            DateOfBirth = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc),
-            Gender = string.Empty
+            DateOfBirth = new DateTime(1980, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            Gender = "M"
         };
         var result = await userManager.CreateAsync(user, input.Password);
         if (!result.Succeeded)

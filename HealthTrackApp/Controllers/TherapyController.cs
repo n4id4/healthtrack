@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.ComponentModel.DataAnnotations;
 using Application.DTOs;
 using Application.Services.Patient;
 using Microsoft.AspNetCore.Authorization;
@@ -25,12 +26,14 @@ namespace API.Controllers
 
         [HttpGet("patients/{patientId}")]
         [Authorize(Roles = "Doctor,Patient")]
-        public IActionResult GetTherapies(string patientId)
+        public IActionResult GetTherapies(string patientId,
+            [FromQuery, Range(0, int.MaxValue)] int page = 0,
+            [FromQuery, Range(1, 100)] int pageSize = 100)
         {
             if (!PatientAccess.CanRead(User, patientId))
                 return Forbid();
 
-            return Ok(therapyService.GetTherapies(patientId));
+            return Ok(therapyService.GetTherapies(patientId, page, pageSize));
         }
 
         [HttpPut("patients/{patientId}/{therapyId:int}")]
@@ -51,7 +54,9 @@ namespace API.Controllers
 
         [HttpGet("me")]
         [Authorize(Roles = "Patient")]
-        public IActionResult GetMyTherapies()
+        public IActionResult GetMyTherapies(
+            [FromQuery, Range(0, int.MaxValue)] int page = 0,
+            [FromQuery, Range(1, 100)] int pageSize = 100)
         {
             var patientId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrWhiteSpace(patientId))
@@ -59,7 +64,7 @@ namespace API.Controllers
                 return Unauthorized(new { message = "Pacijent nije autentifikovan" });
             }
 
-            return Ok(therapyService.GetMyTherapies(patientId));
+            return Ok(therapyService.GetMyTherapies(patientId, page, pageSize));
         }
 
         [HttpPut("me/{therapyId:int}/reminder")]

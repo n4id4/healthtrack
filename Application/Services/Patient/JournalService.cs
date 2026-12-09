@@ -19,7 +19,7 @@ namespace Application.Services.Patient
         private static readonly string[] JournalCategories =
             { "Supplements", "SelfImprovement", "Nutrition", "Gratitude" };
 
-        public List<JournalEntryModel> GetJournalEntries(string userId, DateTime date, bool isDoctor = false)
+        public PagedResult<JournalEntryModel> GetJournalEntries(string userId, DateTime date, bool isDoctor = false, int page = 0, int pageSize = 100)
         {
             var dayStart = date.Date;
             var dayEnd = dayStart.AddDays(1);
@@ -38,7 +38,7 @@ namespace Application.Services.Patient
                     Content = j.Content,
                     EntryDate = j.EntryDate,
                 })
-                .ToList();
+                .ToPage(page, pageSize);
         }
 
         public JournalEntryModel AddJournalEntry(string userId, JournalEntryInsertRequest request, bool isDoctor = false)

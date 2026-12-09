@@ -204,6 +204,7 @@ if (app.Environment.IsDevelopment())
     var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     dbContext.Database.Migrate();
     await DevelopmentDataSeeder.SeedAsync(scope.ServiceProvider);
+    await ReviewerStartupSeeder.SeedAsync(scope.ServiceProvider);
 }
 
 // Configure the HTTP request pipeline.

@@ -30,7 +30,7 @@ namespace Application.Services.Patient
             return enabled;
         }
 
-        public List<NotificationModel> GetDoctorNotifications(string doctorId, int take = 10)
+        public PagedResult<NotificationModel> GetDoctorNotifications(string doctorId, int page = 0, int pageSize = 10)
         {
             var now = DateTime.UtcNow;
             var upcomingAppointments = dbContext.Appointments
@@ -59,7 +59,9 @@ namespace Application.Services.Patient
                 var alreadyExists = reminderNotifications.Any(n =>
                     n.UserId == doctorId &&
                     n.Title == "Podsetnik da imate termin" &&
-                    n.Message == message);
+                    n.Message == message) ||
+                    dbContext.Notifications.Any(n => n.UserId == doctorId && n.Type == "Reminder" &&
+                       n.Title == "Podsetnik da imate termin" && n.Message == message);
 
                 if (!alreadyExists)
                 {
@@ -81,9 +83,10 @@ namespace Application.Services.Patient
 
             dbContext.SaveChanges();
 
-            return reminderNotifications
+            return dbContext.Notifications
+                .Where(n => n.UserId == doctorId && n.Type == "Reminder")
                 .OrderByDescending(n => n.CreatedAt)
-                .Take(take)
+                .ThenByDescending(n => n.Id)
                 .Select(n => new NotificationModel
                 {
                     Id = n.Id,
@@ -96,10 +99,10 @@ namespace Application.Services.Patient
                     CreatedAt = n.CreatedAt,
                     ReadAt = n.ReadAt,
                 })
-                .ToList();
+                .ToPage(page, pageSize);
         }
 
-        public List<NotificationModel> GetPatientNotifications(string patientId, int take = 50)
+        public PagedResult<NotificationModel> GetPatientNotifications(string patientId, int page = 0, int pageSize = 50)
         {
             var now = DateTime.UtcNow;
             var enabled = dbContext.Patients
@@ -128,7 +131,10 @@ namespace Application.Services.Patient
                 var title = "Podsjetnik da imate zakazan pregled";
                 var message = $"{doctorName} • {appointment.AppointmentDate:dd.MM. HH:mm}";
 
-                if (!notifications.Any(n => n.Title == title && n.Message == message))
+                if (!notifications.Any(n => n.Title == title && n.Message == message) &&
+                    !dbContext.Notifications.Any(n => n.UserId == patientId &&
+                        (n.Type == "Reminder" || n.Type == "Dismissed") &&
+                        n.Title == title && n.Message == message))
                 {
                     var notification = new Domain.Entities.Notification
                     {
@@ -146,10 +152,10 @@ namespace Application.Services.Patient
 
             dbContext.SaveChanges();
 
-            return notifications
-                .Where(n => n.Type != "Dismissed")
+            return dbContext.Notifications
+                .Where(n => n.UserId == patientId && n.Type == "Reminder")
                 .OrderByDescending(n => n.CreatedAt)
-                .Take(Math.Clamp(take, 1, 100))
+                .ThenByDescending(n => n.Id)
                 .Select(n => new NotificationModel
                 {
                     Id = n.Id,
@@ -162,7 +168,7 @@ namespace Application.Services.Patient
                     CreatedAt = n.CreatedAt,
                     ReadAt = n.ReadAt,
                 })
-                .ToList();
+                .ToPage(page, pageSize);
         }
 
         public void MarkPatientNotificationAsRead(string patientId, int notificationId)

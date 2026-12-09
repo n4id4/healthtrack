@@ -42,14 +42,13 @@ namespace Application.Services.Base
 
             int count = queryable.Count();
 
-            if (search.PageSize.HasValue && search.Page.HasValue)
-            {
-                var offset = (long)search.Page.Value * search.PageSize.Value;
-                if (offset >= count)
-                    return new PagedResult<TModel> { TotalCount = count };
+            var pageSize = search.PageSize ?? 100;
+            var page = search.Page ?? 0;
+            var offset = (long)page * pageSize;
+            if (offset >= count)
+                return new PagedResult<TModel> { TotalCount = count };
 
-                queryable = OrderForPaging(queryable).Skip((int)offset).Take(search.PageSize.Value);
-            }
+            queryable = OrderForPaging(queryable).Skip((int)offset).Take(pageSize);
 
             var lst = queryable.ToList();
 

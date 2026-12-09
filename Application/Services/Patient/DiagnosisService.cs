@@ -54,11 +54,12 @@ namespace Application.Services.Patient
             dbContext.SaveChanges();
         }
 
-        public List<DiagnosisModel> GetDiagnoses(string patientId)
+        public PagedResult<DiagnosisModel> GetDiagnoses(string patientId, int page = 0, int pageSize = 100)
         {
             return dbContext.Diagnoses
                 .Where(d => d.PatientId == patientId)
                 .OrderByDescending(d => d.DiagnosedDate)
+                .ThenByDescending(d => d.Id)
                 .Select(d => new DiagnosisModel
                 {
                     Id = d.Id,
@@ -67,7 +68,7 @@ namespace Application.Services.Patient
                     DiagnosedDate = d.DiagnosedDate,
                     IsActive = d.IsActive,
                 })
-                .ToList();
+                .ToPage(page, pageSize);
         }
 
     }

@@ -1,4 +1,4 @@
-import 'package:flutter_test/flutter_test.dart';
+ import 'package:flutter_test/flutter_test.dart';
 import 'package:health_track_ui/enums/disease_type.dart';
 import 'package:health_track_ui/services/therapy_service.dart';
 
@@ -50,9 +50,10 @@ class RecordingTherapyService extends TherapyService {
   }
 
   @override
-  Future<List<T>> getList<T>(
+  Future<List<T>> getAllPages<T>(
     String endpoint, {
-    Map<String, String>? queryParameters,
+    Map<String, String> queryParameters = const {},
+    int pageSize = 100,
     required T Function(Map<String, dynamic>) fromJson,
   }) async {
     this.endpoint = endpoint;

@@ -7,10 +7,12 @@ import 'parameter_detail_screen.dart';
 
 class ParameterHistoryScreen extends StatefulWidget {
   final ParameterDetailConfig config;
+  final PatientParameterService? parameterService;
 
   const ParameterHistoryScreen({
     super.key,
     required this.config,
+    this.parameterService,
   });
 
   @override
@@ -18,7 +20,8 @@ class ParameterHistoryScreen extends StatefulWidget {
 }
 
 class _ParameterHistoryScreenState extends State<ParameterHistoryScreen> {
-  final PatientParameterService _parameterService = PatientParameterService();
+  late final PatientParameterService _parameterService =
+      widget.parameterService ?? PatientParameterService();
 
   bool _isLoading = true;
   String? _errorMessage;
@@ -235,47 +238,45 @@ class _ParameterHistoryScreenState extends State<ParameterHistoryScreen> {
           .toList();
     }
 
-    final primaryByTime = <String, PatientParameterReadingModel>{};
-    final secondaryByTime = <String, PatientParameterReadingModel>{};
+    final primaryByTime = <int, List<PatientParameterReadingModel>>{};
+    final secondaryByTime = <int, List<PatientParameterReadingModel>>{};
 
     for (final entry in sorted) {
-      final key = _normalizeTimeKey(entry.recordedAt);
+      final key = entry.recordedAt.microsecondsSinceEpoch;
       if (entry.parameterKey == widget.config.primaryStorageKey) {
-        primaryByTime[key] = entry;
+        primaryByTime.putIfAbsent(key, () => []).add(entry);
       } else if (entry.parameterKey == widget.config.secondaryStorageKey) {
-        secondaryByTime[key] = entry;
+        secondaryByTime.putIfAbsent(key, () => []).add(entry);
       }
     }
 
     final allKeys = {...primaryByTime.keys, ...secondaryByTime.keys}.toList()
       ..sort((a, b) => b.compareTo(a));
 
-    return allKeys.map((key) {
-      final primary = primaryByTime[key];
-      final secondary = secondaryByTime[key];
-      final date = (primary ?? secondary)!.recordedAt;
-      final left = primary == null ? '--' : _formatValue(primary.value);
-      final right = secondary == null ? '--' : _formatValue(secondary.value);
-
-      return _HistoryItem(
-        recordedAt: date,
-        valueLabel: '$left/$right',
-        unitLabel: widget.config.unitLabel,
-      );
-    }).toList();
-  }
-
-  String _normalizeTimeKey(DateTime value) {
-    return '${value.year.toString().padLeft(4, '0')}'
-        '${value.month.toString().padLeft(2, '0')}'
-        '${value.day.toString().padLeft(2, '0')}'
-        '${value.hour.toString().padLeft(2, '0')}'
-        '${value.minute.toString().padLeft(2, '0')}';
+    final result = <_HistoryItem>[];
+    for (final key in allKeys) {
+      final primary = primaryByTime[key] ?? [];
+      final secondary = secondaryByTime[key] ?? [];
+      final count = primary.length > secondary.length
+          ? primary.length
+          : secondary.length;
+      for (var i = 0; i < count; i++) {
+        final first = i < primary.length ? primary[i] : null;
+        final second = i < secondary.length ? secondary[i] : null;
+        result.add(_HistoryItem(
+          recordedAt: (first ?? second)!.recordedAt,
+          valueLabel: '${first == null ? '--' : _formatValue(first.value)}'
+              '/${second == null ? '--' : _formatValue(second.value)}',
+          unitLabel: widget.config.unitLabel,
+        ));
+      }
+    }
+    return result;
   }
 
   String _formatDateShort(DateTime value) {
     return '${value.day.toString().padLeft(2, '0')}.${value.month.toString().padLeft(2, '0')} '
-        '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
+        '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}:${value.second.toString().padLeft(2, '0')}';
   }
 
   String _formatValue(double value) {

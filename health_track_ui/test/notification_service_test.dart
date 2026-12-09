@@ -1,20 +1,47 @@
-import 'package:flutter_test/flutter_test.dart';
+ import 'package:flutter_test/flutter_test.dart';
 import 'package:health_track_ui/services/notification_service.dart';
 
 class RecordingNotificationService extends NotificationService {
   String? endpoint;
+  int? pageSize;
   Map<String, String>? queryParameters;
   Map<String, dynamic>? body;
   bool? requiresAuth;
 
   @override
-  Future<List<T>> getList<T>(
+  Future<T> get<T>(
     String endpoint, {
     Map<String, String>? queryParameters,
     required T Function(Map<String, dynamic>) fromJson,
   }) async {
     this.endpoint = endpoint;
     this.queryParameters = queryParameters;
+    return fromJson({
+      'resultList': [
+        {
+          'id': 42,
+          'userId': 'doctor-1',
+          'title': 'Obavijest',
+          'message': 'Poruka',
+          'type': 'Reminder',
+          'isRead': false,
+          'sendEmail': false,
+          'createdAt': '2026-12-07T10:00:00Z',
+        },
+      ],
+      'totalCount': 120,
+    });
+  }
+
+  @override
+  Future<List<T>> getAllPages<T>(
+    String endpoint, {
+    Map<String, String> queryParameters = const {},
+    int pageSize = 100,
+    required T Function(Map<String, dynamic>) fromJson,
+  }) async {
+    this.endpoint = endpoint;
+    this.pageSize = pageSize;
     return [
       fromJson({
         'id': 42,
@@ -55,7 +82,7 @@ void main() {
       final notifications = await service.getPatientNotifications();
 
       expect(service.endpoint, '/Notification/patient');
-      expect(service.queryParameters, {'take': '50'});
+      expect(service.pageSize, 50);
       final notification = notifications.single;
       expect(notification.id, 42);
       expect(notification.userId, 'patient-1');
@@ -68,7 +95,7 @@ void main() {
       expect(notification.readAt!.toUtc(), DateTime.utc(2026, 12, 7, 11));
 
       await service.getPatientNotifications(take: 7);
-      expect(service.queryParameters, {'take': '7'});
+      expect(service.pageSize, 7);
     },
   );
 
@@ -77,12 +104,24 @@ void main() {
     final notifications = await service.getDoctorNotifications();
 
     expect(service.endpoint, '/Notification/doctor');
-    expect(service.queryParameters, {'take': '10'});
+    expect(service.pageSize, 10);
     expect(notifications.single.id, 42);
     expect(notifications.single.title, 'Doktor je otkazao termin');
 
     await service.getDoctorNotifications(take: 50);
-    expect(service.queryParameters, {'take': '50'});
+    expect(service.pageSize, 50);
+  });
+
+  test('loads only the first page for the doctor badge', () async {
+    final service = RecordingNotificationService();
+    final notifications = await service.getRecentDoctorNotifications();
+    expect(service.endpoint, '/Notification/doctor');
+    expect(service.queryParameters, {'page': '0', 'pageSize': '50'});
+    expect(notifications.single.id, 42);
+    expect(
+      () => service.getRecentDoctorNotifications(take: 101),
+      throwsArgumentError,
+    );
   });
 
   test('marks patient and doctor notifications as read', () async {

@@ -119,6 +119,7 @@ public static class DevelopmentDataSeeder
 
         if (await dbContext.Appointments.AnyAsync(appointment => appointment.Notes == SeedMarker))
         {
+            await DemoDataExpansion.SeedAsync(dbContext, new[] { patient, secondPatient, thirdPatient }, new[] { doctor, secondDoctor });
             return;
         }
 
@@ -306,6 +307,7 @@ public static class DevelopmentDataSeeder
 
         await dbContext.SaveChangesAsync();
         await transaction.CommitAsync();
+        await DemoDataExpansion.SeedAsync(dbContext, patients, new[] { doctor, secondDoctor });
     }
 
     private static async Task EnsureRoleAsync(RoleManager<IdentityRole> roleManager, string role)

@@ -59,12 +59,26 @@ public class MedicationControllerTests
         Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(url, new MedicationRequest { Name = " example " })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync($"{url}/{medication.Id}", new MedicationRequest { Name = "Other" })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.DeleteAsync($"{url}/{medication.Id}")).StatusCode);
-        Assert.Single((await client.GetFromJsonAsync<List<MedicationResponse>>($"{url}?search=xamp"))!);
+        var searchPage = await client.GetFromJsonAsync<PagedResult<MedicationResponse>>($"{url}?search=xamp&page=0&pageSize=1");
+        Assert.Equal(1, searchPage!.TotalCount);
+        Assert.Single(searchPage.ResultList);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"{url}?pageSize=101")).StatusCode);
+        using (var scope = app.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.Medications.AddRange(Enumerable.Range(0, 101).Select(i => new Medication { Name = $"Bulk {i:D3}" }));
+            await db.SaveChangesAsync();
+        }
+        var firstPage = await client.GetFromJsonAsync<PagedResult<MedicationResponse>>($"{url}?search=Bulk");
+        var lastPage = await client.GetFromJsonAsync<PagedResult<MedicationResponse>>($"{url}?search=Bulk&page=1&pageSize=100");
+        Assert.Equal(101, firstPage!.TotalCount);
+        Assert.Equal(100, firstPage.ResultList.Count);
+        Assert.Single(lastPage!.ResultList);
         var therapyUrl = "/api/Therapy/patients/patient";
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(therapyUrl, new TherapyInsertRequest { TherapyName = "example", SideEffects = "Nausea" })).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(therapyUrl, new TherapyInsertRequest { TherapyName = "Example", SideEffects = "Different" })).StatusCode);
-        var therapies = await client.GetFromJsonAsync<List<Application.DTOs.Models.TherapyModel>>(therapyUrl);
-        var therapy = Assert.Single(therapies!);
+        var therapies = await client.GetFromJsonAsync<PagedResult<Application.DTOs.Models.TherapyModel>>(therapyUrl);
+        var therapy = Assert.Single(therapies!.ResultList);
         Assert.Equal("Nausea", therapy.SideEffects);
         Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync($"{therapyUrl}/{therapy.Id}",
             new TherapyUpdateRequest { TherapyName = "Example", SideEffects = "Different" })).StatusCode);

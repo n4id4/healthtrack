@@ -4,15 +4,8 @@ import '../models/patient_insert_request.dart';
 import 'base_api_service.dart';
 
 class PatientService extends BaseApiService {
-  Future<List<PatientModel>> getPatients() async {
-    return get<List<PatientModel>>(
-      '/Patient',
-      fromJson: (json) {
-        final List<dynamic> items = json['resultList'] as List<dynamic>;
-        return items.map((item) => PatientModel.fromJson(item)).toList();
-      },
-    );
-  }
+  Future<List<PatientModel>> getPatients() =>
+      getAllPages('/Patient', fromJson: PatientModel.fromJson);
 
   Future<PatientModel> createPatient(PatientInsertRequest request) async {
     return post<PatientModel>(

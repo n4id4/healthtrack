@@ -4,8 +4,9 @@ import 'base_api_service.dart';
 class JournalService extends BaseApiService {
   Future<List<JournalEntryModel>> getMyJournal(DateTime date) async {
     final day = DateTime(date.year, date.month, date.day);
-    return getList<JournalEntryModel>(
-      '/Journal/me?date=${day.toIso8601String()}',
+    return getAllPages<JournalEntryModel>(
+      '/Journal/me',
+      queryParameters: {'date': day.toIso8601String()},
       fromJson: (json) => JournalEntryModel.fromJson(json),
     );
   }

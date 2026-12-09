@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.ComponentModel.DataAnnotations;
 using Application.DTOs;
 using Application.Services.Patient;
 using Microsoft.AspNetCore.Authorization;
@@ -12,7 +13,9 @@ namespace API.Controllers
     public class JournalController(IJournalService journalService) : ControllerBase
     {
         [HttpGet("me")]
-        public IActionResult GetMyJournal([FromQuery] DateTime? date)
+        public IActionResult GetMyJournal([FromQuery] DateTime? date,
+            [FromQuery, Range(0, int.MaxValue)] int page = 0,
+            [FromQuery, Range(1, 100)] int pageSize = 100)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrWhiteSpace(userId))
@@ -23,7 +26,7 @@ namespace API.Controllers
             return Ok(journalService.GetJournalEntries(
                 userId,
                 date ?? DateTime.Now,
-                User.IsInRole("Doctor")));
+                User.IsInRole("Doctor"), page, pageSize));
         }
 
         [HttpPost("me")]

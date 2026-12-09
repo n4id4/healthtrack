@@ -38,14 +38,14 @@ class TherapyService extends BaseApiService {
   }
 
   Future<List<TherapyModel>> getTherapies(String patientId) async {
-    return getList<TherapyModel>(
+    return getAllPages<TherapyModel>(
       '/Therapy/patients/$patientId',
       fromJson: (json) => TherapyModel.fromJson(json),
     );
   }
 
   Future<List<TherapyModel>> getMyTherapies() async {
-    return getList<TherapyModel>(
+    return getAllPages<TherapyModel>(
       '/Therapy/me',
       fromJson: (json) => TherapyModel.fromJson(json),
     );
