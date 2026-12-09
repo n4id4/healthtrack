@@ -7,7 +7,7 @@ using System.Net.Sockets;
 
 namespace API.Services;
 
-public sealed class SmtpEmailSender(IOptions<EmailSettings> options) : IEmailSender
+public sealed class SmtpEmailSender(IOptions<EmailSettings> options, ILogger<SmtpEmailSender> logger) : IEmailSender
 {
     public async Task SendEmailAsync(
         string to,
@@ -57,7 +57,8 @@ public sealed class SmtpEmailSender(IOptions<EmailSettings> options) : IEmailSen
 
         using var client = new SmtpClient
         {
-            Timeout = 15_000
+            Timeout = 15_000,
+
         };
 
         try
@@ -65,7 +66,7 @@ public sealed class SmtpEmailSender(IOptions<EmailSettings> options) : IEmailSen
             await client.ConnectAsync(
                 settings.Smtp.Host,
                 settings.Smtp.Port,
-                security,
+                SecureSocketOptions.Auto,
                 cancellationToken);
 
             if (!string.IsNullOrWhiteSpace(settings.Smtp.Username))
