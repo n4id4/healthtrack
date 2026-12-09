@@ -48,6 +48,3 @@ Na novoj Development bazi svi računi ispod koriste lozinku
 | Pacijent - demo pregled | `adil@edu.fit.ba`
 
 HealthTrackDemo2026! --> password za sve account-e
-
-Ovo su demo računi za lokalni Development sistem, ne za produkciju. Već
-postojeći računi zadržavaju svoje lozinke.
