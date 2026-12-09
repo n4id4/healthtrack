@@ -166,4 +166,4 @@ repozitorij ni release.
 
 - [Flutter aplikacija i demonstracija](health_track_ui/README.md)
 - [Docker Compose, RabbitMQ i e-mail](MICROSERVICES.md)
-- [Sistem preporuka za zdravlje srca](RECOMMENDER-SISTEM.md)
+- [Sistem preporuka za zdravlje srca](recommender-dokumentacija.md)

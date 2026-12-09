@@ -62,7 +62,7 @@ Historija mjerenja i podaci za grafikone koriste zasebne postojeće odgovore.
 - Za Android: Android Studio sa Android SDK
 - Backend API mora biti pokrenut (provjeri backend projekt u parent folderu)
 - Za Docker Compose i asinhrone e-mail podsjetnike vidi [upute za mikroservise](../MICROSERVICES.md).
-- Sistem preporuka za zdravlje srca opisan je u [dokumentaciji](../RECOMMENDER-SISTEM.md).
+- Sistem preporuka za zdravlje srca opisan je u [dokumentaciji](../recommender-dokumentacija.md).
 
 ## Instalacija
 
