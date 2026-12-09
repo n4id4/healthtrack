@@ -35,17 +35,17 @@ Na novoj Development bazi svi računi ispod koriste lozinku
 
 | Uloga | E-mail | Aplikacija |
 |---|---|---|
-| Administrator | `admin@healthtrack.local` | Windows |
-| Doktor | `doctor@healthtrack.local` | Windows |
-| Doktor | `doctor2@healthtrack.local` | Windows |
-| Pacijent | `patient@healthtrack.local` | Android |
-| Pacijent | `patient2@healthtrack.local` | Android |
-| Pacijent | `patient3@healthtrack.local` | Android |
-| Pacijent - demo pregled | `elmir.babovic@edu.fit.ba` | Android |
-| Pacijent - demo pregled | `denis@edu.fit.ba` | Android |
-| Pacijent - demo pregled | `amel.music@edu.fit.ba` | Android |
-| Pacijent - demo pregled | `adil.eminagic@edu.fit.ba` | Android |
-| Pacijent - demo pregled | `adil@edu.fit.ba` | Android |
+| Administrator | `admin@healthtrack.local`
+| Doktor | `doctor@healthtrack.local`
+| Doktor | `doctor2@healthtrack.local`
+| Pacijent | `patient@healthtrack.local`
+| Pacijent | `patient2@healthtrack.local`
+| Pacijent | `patient3@healthtrack.local`
+| Pacijent - demo pregled | `elmir.babovic@edu.fit.ba`
+| Pacijent - demo pregled | `denis@edu.fit.ba`
+| Pacijent - demo pregled | `amel.music@edu.fit.ba`
+| Pacijent - demo pregled | `adil.eminagic@edu.fit.ba`
+| Pacijent - demo pregled | `adil@edu.fit.ba`
 
 HealthTrackDemo2026! --> password za sve account-e
 
